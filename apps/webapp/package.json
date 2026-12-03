@@ -57,7 +57,7 @@
     "drizzle-orm": "^0.45.4",
     "freekeys": "^0.0.4",
     "geoip-country": "^5.0.202611280456",
-    "graphql": "^17.1.0",
+    "graphql": "^16.11.0",
     "graphql-yoga": "^6.1.1",
     "hls-parser": "^0.16.2",
     "hls.js": "^1.7.4",
