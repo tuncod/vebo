@@ -156,8 +156,6 @@
    ========================================================= */
 
 
-@import 'tailwindcss';
-
 @import '@nuxt/ui';
 
 @import 'tw-animate-css';

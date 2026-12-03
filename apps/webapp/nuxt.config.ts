@@ -1,13 +1,13 @@
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
+  compatibilityDate: '2026-07-15',
   devtools: { enabled: false },
 
   routeRules: {
-    '/': { swr: false, prerender: true },
-    '/_mobileapp': { swr: false, prerender: true },
-    '/_mobileapp/**': { swr: false, prerender: true },
+    // '/': { swr: false, prerender: true },
+    // '/_mobileapp': { swr: false, prerender: true },
+    // '/_mobileapp/**': { swr: false, prerender: true },
     /*
     '/search': { prerender: true },
     '/settings': {
