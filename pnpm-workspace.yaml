@@ -1,4 +1,3 @@
-allowBuilds:
-  '@parcel/watcher': true
-  esbuild: true
-  vue-demi: true
+packages:
+  - "apps/*"
+  - "packages/*"
