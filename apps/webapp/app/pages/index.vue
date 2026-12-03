@@ -22,22 +22,48 @@ onMounted(() => {
     setPageLayout(layout)
   }
 })
+
+
+const heroImages = {
+  desktop: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=2560,height=1440,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+
+  large: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=1920,height=1080,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+
+  medium: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=1024,height=768,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+
+  fallback: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=768,height=1024,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+}
 </script>
 <template>
 
   <div class="relative w-full p-2 p-0 mb-8">
 
 <div class="relative w-full h-[80vh] md:h-dvh md:pb-36 bg-background overflow-hidden" data-testid="hero-section">
-  <picture class="absolute inset-0 w-full h-full transition-opacity duration-500 select-none pointer-events-none opacity-100">
-    <source media="(min-width: 1920px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=2560,height=1440,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-    <source media="(min-width: 1024px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=1920,height=1080,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-    <source media="(min-width: 768px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=1024,height=768,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg"><img alt="" class="absolute inset-0 w-full h-full object-cover" fetchpriority="high" src="https://imgcdn.thmanyah.com/cdn-cgi/image/width=768,height=1024,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-  </picture>
-  <picture class="absolute inset-0 w-full h-full transition-opacity duration-500 select-none pointer-events-none opacity-100">
-    <source media="(min-width: 1920px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=2560,height=1440,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-    <source media="(min-width: 1024px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=1920,height=1080,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-    <source media="(min-width: 768px)" srcset="https://imgcdn.thmanyah.com/cdn-cgi/image/width=1024,height=768,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg"><img alt="" class="absolute inset-0 w-full h-full object-cover" fetchpriority="high" src="https://imgcdn.thmanyah.com/cdn-cgi/image/width=768,height=1024,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg">
-  </picture>
+  <picture
+  class="absolute inset-0 w-full h-full transition-opacity duration-500 select-none pointer-events-none opacity-100"
+>
+  <source
+    media="(min-width: 1920px)"
+    :srcset="heroImages.desktop"
+  />
+
+  <source
+    media="(min-width: 1024px)"
+    :srcset="heroImages.large"
+  />
+
+  <source
+    media="(min-width: 768px)"
+    :srcset="heroImages.medium"
+  />
+
+  <img
+    alt=""
+    class="absolute inset-0 w-full h-full object-cover"
+    fetchpriority="high"
+    :src="heroImages.fallback"
+  />
+</picture>
   <div class="absolute bottom-0 h-36 z-1 w-full hidden md:block" style="filter: blur(28px); background: linear-gradient(transparent, rgb(0, 0, 0));"></div>
   <div class="absolute inset-0 bg-linear-to-b from-black/0 to-black"></div>
   <div class="absolute h-[500px] -bottom-[250px] w-full md:hidden" style="backdrop-filter: blur(2px); background: linear-gradient(179.62deg, rgba(0, 0, 0, 0) 13.6%, rgba(0, 0, 0, 0.8) 50%, rgb(0, 0, 0) 90%);"></div>
