@@ -36,7 +36,7 @@ const heroImages = {
 </script>
 <template>
 
-  <div class="relative w-full p-2 p-0 mb-8">
+  <div class="relative w-full p-0 mb-8">
 
 <div class="relative w-full h-[80vh] md:h-dvh md:pb-36 bg-background overflow-hidden" data-testid="hero-section">
   <picture
@@ -68,7 +68,8 @@ const heroImages = {
   <div class="absolute inset-0 bg-linear-to-b from-black/0 to-black"></div>
   <div class="absolute h-[500px] -bottom-[250px] w-full md:hidden" style="backdrop-filter: blur(2px); background: linear-gradient(179.62deg, rgba(0, 0, 0, 0) 13.6%, rgba(0, 0, 0, 0.8) 50%, rgb(0, 0, 0) 90%);"></div>
   <div class="absolute md:bottom-17.5 bottom-4 left-0 right-0 p-4 md:p-16 md:pb-42.5 z-20">
-    <div class="transition-all opacity-100 translate-y-0 duration-500 max-w-2xl flex flex-col md:items-start items-center md:gap-5 gap-2.5"><img alt="لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟" loading="lazy" width="300" height="150" decoding="async" data-nimg="1" class="h-33.5 w-auto object-contain max-w-54 object-bottom" src="https://imgcdn.thmanyah.com/cdn-cgi/image/width=321,height=161,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1igcdgmw38yj20dj06amx0.jpg" style="color: transparent;">
+    <div class="transition-all opacity-100 translate-y-0 duration-500 max-w-2xl flex flex-col md:items-start items-center md:gap-5 gap-2.5">
+      <img alt="لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟" loading="lazy" width="300" height="150" decoding="async" data-nimg="1" class="h-33.5 w-auto object-contain max-w-54 object-bottom" src="https://imgcdn.thmanyah.com/cdn-cgi/image/width=321,height=161,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1igcdgmw38yj20dj06amx0.jpg" style="color: transparent;">
       <div class="flex flex-col items-center md:items-start gap-2 md:gap-3">
         <div class="flex items-center justify-center md:justify-start gap-2 text-foreground/75"><span>sport • Show</span></div>
         <h2 class="styled-font text-foreground text-xl md:text-2xl font-bold text-center md:text-start line-clamp-2 max-w-87.5">لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟</h2>
@@ -95,6 +96,10 @@ const heroImages = {
       </button></div>
   </div>
 </div>
+
+  </div>
+
+  <div class="relative w-full p-2 p-0 mb-8 ">
 
   </div>
 
