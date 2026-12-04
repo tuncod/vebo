@@ -24,7 +24,7 @@ class TMDB extends BaseTMDB {
 
 export const useTMDB = () => {
   const { locale, localeProperties } = useI18n()
-  const timezoneStore = useTimezoneStore()
+  // const timezoneStore = useTimezoneStore()
   // const regionStore = useRegionStore()
 
   /*
@@ -37,7 +37,7 @@ export const useTMDB = () => {
     return new BaseTMDB(TMDB_API_KEY, {
       language: locale.value,
       // region: regionStore.region,
-      timezone: timezoneStore.timezone,
+      // timezone: timezoneStore.timezone,
       images: {
         secure_images_url: true,
         autocomplete_paths: true,
