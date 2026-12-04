@@ -133,7 +133,7 @@ export default defineNuxtConfig({
   },
 
   pinia: {
-    storesDirs: ['~/app/stores/**'], // './stores/preferences/**'],
+    storesDirs: ['./stores/**'] // './stores/preferences/**'],
   },
 
   ui: {
