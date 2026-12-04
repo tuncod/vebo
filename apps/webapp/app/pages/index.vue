@@ -66,7 +66,7 @@ const heroImages = {
 </picture>
   <div class="absolute bottom-0 h-36 z-1 w-full hidden md:block" style="filter: blur(28px); background: linear-gradient(transparent, rgb(0, 0, 0));">hh</div>
   <div class="absolute inset-0 bg-linear-to-b from-[#111]/0 to-[#111]"></div>
-  <div class="absolute h-[500px] -bottom-[250px] w-full md:hidden" style="backdrop-filter: blur(2px); background: linear-gradient(179.62deg, rgba(0, 0, 0, 0) 13.6%, rgba(0, 0, 0, 0.8) 50%, rgb(0, 0, 0) 90%);"></div>
+  <div class="absolute h-[500px] -bottom-[250px] w-full md: hidden" style="backdrop-filter: blur(2px); background: linear-gradient(179.62deg, rgba(0, 0, 0, 0) 13.6%, rgba(0, 0, 0, 0.8) 50%, rgb(0, 0, 0) 90%);"></div>
   <div class="absolute md:bottom-17.5 bottom-4 left-0 right-0 p-4 md:p-16 md:pb-42.5 z-20">
     <div class="transition-all opacity-100 translate-y-0 duration-500 max-w-2xl flex flex-col md:items-start items-center md:gap-5 gap-2.5">
       <img alt="لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟" loading="lazy" width="300" height="150" decoding="async" data-nimg="1" class="h-33.5 w-auto object-contain max-w-54 object-bottom" src="https://image.tmdb.org/t/p/original/bf9m1xbf5LTbknCN2gjNkP28rtf.png" style="color: transparent;">
