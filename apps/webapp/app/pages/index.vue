@@ -24,7 +24,7 @@ onMounted(() => {
 })
 
 
-const heroImages = {
+const heroImagesT = {
   desktop: 'https://image.tmdb.org/t/p/original/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 
   large: 'https://image.tmdb.org/t/p/w1280/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
@@ -32,6 +32,13 @@ const heroImages = {
   medium: 'https://image.tmdb.org/t/p/w780/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 
   fallback: 'https://image.tmdb.org/t/p/w780/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
+}
+
+const heroImagesT = {
+  desktop: heroImagesT.desktop,
+  large: heroImagesT.desktop,
+  medium: heroImagesT.desktop,
+  fallback: heroImagesT.desktop,
 }
 </script>
 <template>
