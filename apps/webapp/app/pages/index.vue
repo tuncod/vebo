@@ -25,13 +25,13 @@ onMounted(() => {
 
 
 const heroImages = {
-  desktop: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=2560,height=1440,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+  desktop: 'https://image.tmdb.org/t/p/original/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 
-  large: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=1920,height=1080,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+  large: 'https://image.tmdb.org/t/p/w1280/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 
-  medium: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=1024,height=768,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+  medium: 'https://image.tmdb.org/t/p/w780/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 
-  fallback: 'https://imgcdn.thmanyah.com/cdn-cgi/image/width=768,height=1024,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1ijmzqhnd1mj20zl0k07g2.jpg',
+  fallback: 'https://image.tmdb.org/t/p/w780/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 }
 </script>
 <template>
@@ -69,8 +69,8 @@ const heroImages = {
   <div class="absolute h-[500px] -bottom-[250px] w-full md:hidden" style="backdrop-filter: blur(2px); background: linear-gradient(179.62deg, rgba(0, 0, 0, 0) 13.6%, rgba(0, 0, 0, 0.8) 50%, rgb(0, 0, 0) 90%);"></div>
   <div class="absolute md:bottom-17.5 bottom-4 left-0 right-0 p-4 md:p-16 md:pb-42.5 z-20">
     <div class="transition-all opacity-100 translate-y-0 duration-500 max-w-2xl flex flex-col md:items-start items-center md:gap-5 gap-2.5">
-      <img alt="لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟" loading="lazy" width="300" height="150" decoding="async" data-nimg="1" class="h-33.5 w-auto object-contain max-w-54 object-bottom" src="https://imgcdn.thmanyah.com/cdn-cgi/image/width=321,height=161,quality=100,source=thmanyah/https%3A%2F%2Fimg.thmanyah.com%2Foriginal%2F3b9aca00la1igcdgmw38yj20dj06amx0.jpg" style="color: transparent;">
-      <div class="flex flex-col items-center md:items-start gap-2 md:gap-3">
+      <img alt="لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟" loading="lazy" width="300" height="150" decoding="async" data-nimg="1" class="h-33.5 w-auto object-contain max-w-54 object-bottom" src="https://image.tmdb.org/t/p/original/bf9m1xbf5LTbknCN2gjNkP28rtf.png" style="color: transparent;">
+      <div class="flex flex-col items-center md:items-start gap-2 md:gap-3 text-white">
         <div class="flex items-center justify-center md:justify-start gap-2 text-foreground/75"><span>sport • Show</span></div>
         <h2 class="styled-font text-foreground text-xl md:text-2xl font-bold text-center md:text-start line-clamp-2 max-w-87.5">لماذا تستحق الديربيات السعودية اهتمامًا أكبر؟</h2>
         <p class="text-foreground/75 text-center md:text-start font-light text-[.8125rem] leading-relaxed max-w-87.5 line-clamp-3">في الحلقة الجديدة من «المؤتمر» مع نواف العقيل، نبدأ باستعراض أجواء ديربي حائل، ونناقش أسباب تميزه رغم غياب النجوم العالميين، ومدى ارتباط المنافسة بين الطائي والجبلين بهوية المدينة ومجتمعها.</p>
