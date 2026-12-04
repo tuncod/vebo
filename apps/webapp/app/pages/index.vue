@@ -34,7 +34,7 @@ const heroImagesT = {
   fallback: 'https://image.tmdb.org/t/p/w780/subj7knTn4DeS6KS7qI66EQKe9i.jpg',
 }
 
-const heroImagesT = {
+const heroImages = {
   desktop: heroImagesT.desktop,
   large: heroImagesT.desktop,
   medium: heroImagesT.desktop,
