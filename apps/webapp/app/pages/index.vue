@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const tmdb = useTMDB()
-const { data: movies, status, error } = await useAsyncData('trending_movies_week', () => tmdb.trending.movies({ time_window: 'week' }), {
+const { data: movies, status, error, pending } = await useAsyncData('trending_movies_week', () => tmdb.trending.movies({ time_window: 'week' }), {
   lazy: true,
 })
 const { data: shows } = await useAsyncData('trending_shows_week', () => tmdb.trending.tv({ time_window: 'week' }), {
@@ -10,7 +10,7 @@ const { data: shows } = await useAsyncData('trending_shows_week', () => tmdb.tre
 // const movies = ref({ results: [] })
 // const shows = ref({ results: [] })
 
-const pending = computed(() => status.value === 'pending')
+// const pending = computed(() => status.value === 'pending')
 
 const fullscreen = () => {
   if (!document.fullscreenElement) {
@@ -133,7 +133,6 @@ const heroImages = {
     <h1 class="text-5xl font-black my-8" @click="fullscreen">{{ $t('pages.home') }}</h1>
   </div>
 
-  <!--
   <div class="px-3" v-if="!pending">
     <div v-if="error"></div>
     <UiMediaScroll v-else :items="movies.results" title="This Week's Trending Movies">
@@ -142,7 +141,6 @@ const heroImages = {
       </template>
     </UiMediaScroll>
   </div>
-  -->
 
   <div class="px-3">
     <UiMediaScroll :items="shows.results" title="This Week's Trending TV Shows">
