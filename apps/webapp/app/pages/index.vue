@@ -1,7 +1,11 @@
 <script setup lang="ts">
 const tmdb = useTMDB()
-const { data: movies, status, error } = await useAsyncData('trending_movies_week', () => tmdb.trending.movies({ time_window: 'week' }))
-const { data: shows } = await useAsyncData('trending_shows_week', () => tmdb.trending.tv({ time_window: 'week' }))
+const { data: movies, status, error } = await useAsyncData('trending_movies_week', () => tmdb.trending.movies({ time_window: 'week' }), {
+  lazy: true,
+})
+const { data: shows } = await useAsyncData('trending_shows_week', () => tmdb.trending.tv({ time_window: 'week' }), {
+  lazy: true,
+})
 
 // const movies = ref({ results: [] })
 // const shows = ref({ results: [] })
