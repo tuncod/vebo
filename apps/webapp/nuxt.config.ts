@@ -96,7 +96,7 @@ export default defineNuxtConfig({
 
     pageTransition: {
       name: 'page',
-      mode: 'out-in'
+      // mode: 'out-in'
     },
 
     keepalive: true,
