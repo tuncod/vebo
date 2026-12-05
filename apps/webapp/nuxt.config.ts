@@ -92,14 +92,14 @@ export default defineNuxtConfig({
       ],
     },
 
-    /*
+    viewTransition: false,
+
     pageTransition: {
       name: 'page',
       mode: 'out-in'
     },
-*/
 
-    // keepalive: true,
+    keepalive: true,
   },
 
   css: ['~/assets/css/main.css'],
@@ -155,6 +155,10 @@ export default defineNuxtConfig({
      * @default "@/components/ui"
      */
     componentDir: '@/components/sh',
+  },
+
+  experimental: {
+    viewTransition: false,
   },
 
   pwba: {

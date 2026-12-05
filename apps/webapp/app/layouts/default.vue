@@ -44,6 +44,10 @@ const navbar = [
   },
 ]
 
+for (const item of navbar) {
+  preloadRouteComponents(item.path)
+}
+
 onMounted(() => {
   // document.addEventListener('contextmenu', (e) => e.preventDefault())
 })
