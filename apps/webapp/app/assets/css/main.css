@@ -340,6 +340,7 @@
   }
 }
 
+/*
 .page-enter-active,
 .page-leave-active {
   @apply transition-opacity duration-200 ease-in-out;
@@ -349,3 +350,4 @@
 .page-leave-to {
   @apply opacity-0;
 }
+*/
