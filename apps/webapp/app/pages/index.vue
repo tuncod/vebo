@@ -42,7 +42,7 @@ const heroImages = {
 }
 </script>
 <template>
-
+<main>
   <div class="relative w-full p-0 mb-8">
 
 <div class="relative w-full h-[80vh] md:h-dvh md:pb-36 bg-background overflow-hidden" data-testid="hero-section">
@@ -147,4 +147,5 @@ const heroImages = {
       </template>
     </UiMediaScroll>
   </div>
+  </main>
 </template>
