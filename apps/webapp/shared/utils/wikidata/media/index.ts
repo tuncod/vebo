@@ -9,6 +9,8 @@ export type LookupId =
 export interface WikidataIds {
   readonly wikidata: string
   readonly type: TMDBType | null
+  readonly matchedWikidata: string
+  readonly relatedTo: string | null
   readonly tmdb: string | null
   readonly tmdbMovie: string | null
   readonly tmdbTV: string | null
@@ -16,11 +18,15 @@ export interface WikidataIds {
   readonly elcinema: string | null
   readonly netflix: string | null
   readonly apple: string | null
+  readonly appleMovie: string | null
+  readonly appleTV: string | null
   readonly rt: string | null
   readonly metacritic: string | null
   readonly letterboxd: string | null
   readonly plex: string | null
   readonly trakt: string | null
+  readonly traktId: string | null
+  /** @deprecated Use trakt for the Trakt path/slug. */
   readonly traktTV: string | null
   readonly mdl: string | null
   readonly mal: string | null
@@ -43,13 +49,14 @@ const PROVIDERS = {
   tmdbTV: 'P4983',
   elcinema: 'P3136',
   netflix: 'P1874',
-  apple: 'P9751',
+  appleMovie: 'P9586',
+  appleTV: 'P9751',
   rt: 'P1258',
   metacritic: 'P1712',
   letterboxd: 'P6127',
   plex: 'P11460',
-  trakt: 'P12492',
-  traktTV: 'P8013',
+  trakt: 'P8013',
+  traktId: 'P12492',
   mdl: 'P4086',
   mal: 'P4087',
   anilist: 'P8729',
@@ -94,7 +101,7 @@ const buildTMDBBranch = (ids: readonly string[], type: TMDBType): string => {
     VALUES ?lookupTmdb {
 ${values(ids)}
     }
-    ?entity wdt:${property} ?lookupTmdb.
+    ?matchedEntity wdt:${property} ?lookupTmdb.
     BIND("${type}" AS ?lookupType)
   }`
 }
@@ -104,7 +111,7 @@ const buildIMDbBranch = (ids: readonly string[]): string => `
     VALUES ?imdb {
 ${values(ids)}
     }
-    ?entity wdt:P345 ?imdb.
+    ?matchedEntity wdt:P345 ?imdb.
   }`
 
 /** Build a multi-ID Wikidata query and enrich every matching entity with provider IDs. */
@@ -124,16 +131,29 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
   return `
 SELECT DISTINCT
   ?entity
+  ?matchedEntity
+  ?relation
   ?type
   ?tmdb
 ${Object.keys(PROVIDERS).map(name => `  ?${name}`).join('\n')}
 WHERE {
-  ${branches.join('\nUNION\n')}
+  { ${branches.join('\nUNION\n')} }
+  {
+    { BIND(?matchedEntity AS ?entity) BIND("match" AS ?relation) }
+    UNION
+    {
+      ?matchedEntity wdt:P31/wdt:P279* wd:Q5398426.
+      ?matchedEntity wdt:P527 ?entity.
+      BIND("part" AS ?relation)
+    }
+  }
   ${providerFields}
   BIND(
     IF(BOUND(?lookupType), ?lookupType,
-      IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
-        IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
+      IF(?relation = "part", "tv",
+        IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
+          IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
+        )
       )
     ) AS ?type
   )
@@ -156,12 +176,18 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
   const wikidata = getQID(getValue(binding, 'entity'))
   if (!wikidata) return null
   return {
-    wikidata, type: getType(getValue(binding, 'type')), tmdb: getValue(binding, 'tmdb'),
+    wikidata,
+    matchedWikidata: getQID(getValue(binding, 'matchedEntity')) ?? wikidata,
+    relatedTo: getValue(binding, 'relation') === 'part' ? getQID(getValue(binding, 'matchedEntity')) : null,
+    type: getType(getValue(binding, 'type')), tmdb: getValue(binding, 'tmdb'),
     tmdbMovie: getValue(binding, 'tmdbMovie'), tmdbTV: getValue(binding, 'tmdbTV'),
     imdb: getValue(binding, 'imdb'), elcinema: getValue(binding, 'elcinema'), netflix: getValue(binding, 'netflix'),
-    apple: getValue(binding, 'apple'), rt: getValue(binding, 'rt'), metacritic: getValue(binding, 'metacritic'),
+    apple: getValue(binding, 'appleMovie') ?? getValue(binding, 'appleTV'),
+    appleMovie: getValue(binding, 'appleMovie'), appleTV: getValue(binding, 'appleTV'),
+    rt: getValue(binding, 'rt'), metacritic: getValue(binding, 'metacritic'),
     letterboxd: getValue(binding, 'letterboxd'), plex: getValue(binding, 'plex'), trakt: getValue(binding, 'trakt'),
-    traktTV: getValue(binding, 'traktTV'), mdl: getValue(binding, 'mdl'), mal: getValue(binding, 'mal'),
+    traktId: getValue(binding, 'traktId'), traktTV: getValue(binding, 'trakt'),
+    mdl: getValue(binding, 'mdl'), mal: getValue(binding, 'mal'),
     anilist: getValue(binding, 'anilist'), kitsu: getValue(binding, 'kitsu'), notifymoe: getValue(binding, 'notifymoe'),
     animeplanet: getValue(binding, 'animeplanet'), anidb: getValue(binding, 'anidb'), tvmaze: getValue(binding, 'tvmaze'),
     tvdb: getValue(binding, 'tvdb'), fanart: getValue(binding, 'fanart'), subreddit: getValue(binding, 'subreddit'),
