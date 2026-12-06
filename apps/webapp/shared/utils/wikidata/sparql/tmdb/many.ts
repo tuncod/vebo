@@ -1,120 +1,238 @@
-const getIds = (ids, type) => ids.filter((i) => i.type === type).map((i) => Number(i.id))
+export type TMDBType = 'movie' | 'tv'
 
-const values = (items) => items.map((id) => `      "${id}"`).join('\n')
+export type ExternalProvider =
+  | 'tmdb'
+  | 'imdb'
 
-type Id = {
-  id: string | number
-  type: 'movie' | 'tv'
+export type LookupId =
+  | {
+      readonly provider: 'tmdb'
+      readonly id: string | number
+      readonly type: TMDBType
+    }
+  | {
+      readonly provider: 'imdb'
+      readonly id: string
+    }
+
+export interface WikidataIds {
+  readonly wikidata: string
+  readonly type: TMDBType | null
+
+  readonly tmdb: string | null
+  readonly imdb: string | null
+  readonly elcinema: string | null
+  readonly netflix: string | null
+  readonly rt: string | null
+  readonly metacritic: string | null
+  readonly trakt: string | null
+  readonly mdl: string | null
+  readonly mal: string | null
+  readonly anilist: string | null
+  readonly kitsu: string | null
+  readonly anidb: string | null
+  readonly tvmaze: string | null
+  readonly tvdb: string | null
+  readonly fanart: string | null
 }
 
-export const findManyByTMDB = (ids: Id[]) => {
-  const movies = getIds(ids, 'movie')
-  const series = getIds(ids, 'tv')
+const EXTERNAL_IDS = {
+  elcinema: 'P3135',
+  netflix: 'P1874',
+  rt: 'P1258',
+  metacritic: 'P1712',
+  trakt: 'P6612',
+  mdl: 'P4086',
+  mal: 'P4087',
+  anilist: 'P8729',
+  kitsu: 'P7434',
+  anidb: 'P5646',
+  tvmaze: 'P5032',
+  tvdb: 'P2603',
+  fanart: 'P4803',
+} as const
 
-  return `
-SELECT
-  ?type 
-  ?movie
-  ?movieLabel
-  ?tmdb
-  ?imdb
-  ?elcinema
-  ?netflix
-  ?rt
-  ?metacritic
-  ?trakt
-  ?mdl
-  ?mal
-  ?anilist
-  ?kitsu
-  ?anidb
-  ?tvmaze
-  ?tvdb
-  ?fanart
-  ?enwiki
-  ?arwiki
-WHERE {
-  {
-    VALUES ?tmdb {
-${values(movies)}
-    }
+const normalizeTMDBId = (id: string | number): string => {
+  const value = String(id).trim()
 
-    ?movie wdt:P4947 ?tmdb.
+  if (!/^\d+$/.test(value)) {
+    throw new TypeError(`Invalid TMDB ID: ${value}`)
+  }
 
-    OPTIONAL { ?movie wdt:P4947 ?tmdb. }
-    OPTIONAL { ?movie wdt:P345  ?imdb. }
-    OPTIONAL { ?movie wdt:P3135 ?elcinema. }
-    OPTIONAL { ?movie wdt:P1874 ?netflix. }
-    OPTIONAL { ?movie wdt:P1258 ?rt. }
-    OPTIONAL { ?movie wdt:P1712 ?metacritic. }
-    OPTIONAL { ?movie wdt:P6612 ?trakt. }
-    OPTIONAL { ?movie wdt:P4086 ?mdl. }
-    OPTIONAL { ?movie wdt:P4087 ?mal. }
-    OPTIONAL { ?movie wdt:P8729 ?anilist. }
-    OPTIONAL { ?movie wdt:P7434 ?kitsu. }
-    OPTIONAL { ?movie wdt:P5646 ?anidb. }
-    OPTIONAL { ?movie wdt:P5032 ?tvmaze . }
-    OPTIONAL { ?movie wdt:P2603 ?tvdb. }
-    OPTIONAL { ?movie wdt:P4803 ?fanart. }
+  const numeric = Number(value)
 
+  if (!Number.isSafeInteger(numeric) || numeric <= 0) {
+    throw new RangeError(`Invalid TMDB ID: ${value}`)
+  }
 
-    # Wikipedia sitelinks
-    OPTIONAL {
-      ?enwiki schema:about ?movie ;
-              schema:isPartOf <https://en.wikipedia.org/> .
-    }
+  return String(numeric)
+}
 
-    OPTIONAL {
-      ?arwiki schema:about ?movie ;
-              schema:isPartOf <https://ar.wikipedia.org/> .
-    }
+const normalizeIMDbId = (id: string): string => {
+  const value = id.trim().toLowerCase()
 
-    SERVICE wikibase:label {
-      bd:serviceParam wikibase:language "en".
-    }
+  if (!/^tt\d+$/.test(value)) {
+    throw new TypeError(`Invalid IMDb ID: ${id}`)
+  }
 
-    BIND("movie" AS ?type)
-  } UNION {
-    VALUES ?tmdb {
-${values(series)}
-    }
+  return value
+}
 
-    ?movie wdt:P4983 ?tmdb.
+const normalizeLookup = (lookup: LookupId): LookupId => {
+  switch (lookup.provider) {
+    case 'tmdb':
+      return {
+        ...lookup,
+        id: normalizeTMDBId(lookup.id),
+      }
 
-    OPTIONAL { ?movie wdt:P4947 ?tmdb. }
-    OPTIONAL { ?movie wdt:P345  ?imdb. }
-    OPTIONAL { ?movie wdt:P3135 ?elcinema. }
-    OPTIONAL { ?movie wdt:P1874 ?netflix. }
-    OPTIONAL { ?movie wdt:P1258 ?rt. }
-    OPTIONAL { ?movie wdt:P1712 ?metacritic. }
-    OPTIONAL { ?movie wdt:P6612 ?trakt. }
-    OPTIONAL { ?movie wdt:P4086 ?mdl. }
-    OPTIONAL { ?movie wdt:P4087 ?mal. }
-    OPTIONAL { ?movie wdt:P8729 ?anilist. }
-    OPTIONAL { ?movie wdt:P7434 ?kitsu. }
-    OPTIONAL { ?movie wdt:P5646 ?anidb. }
-    OPTIONAL { ?movie wdt:P5032 ?tvmaze . }
-    OPTIONAL { ?movie wdt:P2603 ?tvdb. }
-    OPTIONAL { ?movie wdt:P4803 ?fanart. }
-
-
-    # Wikipedia sitelinks
-    OPTIONAL {
-      ?enwiki schema:about ?movie ;
-              schema:isPartOf <https://en.wikipedia.org/> .
-    }
-
-    OPTIONAL {
-      ?arwiki schema:about ?movie ;
-              schema:isPartOf <https://ar.wikipedia.org/> .
-    }
-
-    SERVICE wikibase:label {
-      bd:serviceParam wikibase:language "en".
-    }
-
-    BIND("tv" AS ?type)
+    case 'imdb':
+      return {
+        ...lookup,
+        id: normalizeIMDbId(lookup.id),
+      }
   }
 }
+
+const getLookupKey = (lookup: LookupId): string => {
+  return lookup.provider === 'tmdb'
+    ? `tmdb:${lookup.type}:${lookup.id}`
+    : `imdb:${lookup.id}`
+}
+
+const values = (ids: readonly string[]): string => {
+  return ids.map(id => `    "${id}"`).join('\n')
+}
+
+const buildTMDBBranch = (
+  ids: readonly string[],
+  type: TMDBType,
+): string => {
+  const property = type === 'movie' ? 'P4947' : 'P4983'
+
+  return `
+  {
+    VALUES ?tmdb {
+${values(ids)}
+    }
+
+    ?entity wdt:${property} ?tmdb.
+
+    BIND("${type}" AS ?type)
+  }`
+}
+
+const buildIMDbBranch = (ids: readonly string[]): string => `
+  {
+    VALUES ?imdb {
+${values(ids)}
+    }
+
+    ?entity wdt:P345 ?imdb.
+
+    OPTIONAL { ?entity wdt:P4947 ?movieTmdb. }
+    OPTIONAL { ?entity wdt:P4983 ?tvTmdb. }
+
+    BIND(COALESCE(?movieTmdb, ?tvTmdb) AS ?tmdb)
+
+    BIND(
+      IF(
+        BOUND(?movieTmdb),
+        "movie",
+        IF(BOUND(?tvTmdb), "tv", 1 / 0)
+      )
+      AS ?type
+    )
+  }
 `
+
+/**
+ * Build a SPARQL query to resolve IDs from TMDB or IMDb.
+ */
+export const findManyByIds = (
+  input: readonly LookupId[],
+): string => {
+  const lookups = [
+    ...new Map(
+      input
+        .map(normalizeLookup)
+        .map(item => [getLookupKey(item), item]),
+    ).values(),
+  ]
+
+  if (!lookups.length) {
+    throw new RangeError('At least one lookup ID is required')
+  }
+
+  const tmdbMovies = lookups
+    .filter(
+      (item): item is Extract<LookupId, { provider: 'tmdb' }> =>
+        item.provider === 'tmdb' && item.type === 'movie',
+    )
+    .map(item => String(item.id))
+
+  const tmdbTV = lookups
+    .filter(
+      (item): item is Extract<LookupId, { provider: 'tmdb' }> =>
+        item.provider === 'tmdb' && item.type === 'tv',
+    )
+    .map(item => String(item.id))
+
+  const imdb = lookups
+    .filter(
+      (item): item is Extract<LookupId, { provider: 'imdb' }> =>
+        item.provider === 'imdb',
+    )
+    .map(item => item.id)
+
+  const branches: string[] = []
+
+  if (tmdbMovies.length) {
+    branches.push(buildTMDBBranch(tmdbMovies, 'movie'))
+  }
+
+  if (tmdbTV.length) {
+    branches.push(buildTMDBBranch(tmdbTV, 'tv'))
+  }
+
+  if (imdb.length) {
+    branches.push(buildIMDbBranch(imdb))
+  }
+
+  const externalIds = Object.entries(EXTERNAL_IDS)
+    .map(([name, property]) =>
+      `  OPTIONAL { ?entity wdt:${property} ?${name}. }`,
+    )
+    .join('\n')
+
+  return `
+SELECT DISTINCT
+  ?entity
+  ?type
+  ?tmdb
+  ?imdb
+${Object.keys(EXTERNAL_IDS).map(name => `  ?${name}`).join('\n')}
+WHERE {
+  ${branches.join('\nUNION\n')}
+
+${externalIds}
+}
+`
+}
+
+/**
+ * Backwards-compatible TMDB-only helper.
+ */
+export const findManyByTMDB = (
+  ids: readonly {
+    readonly id: string | number
+    readonly type: TMDBType
+  }[],
+): string => {
+  return findManyByIds(
+    ids.map(item => ({
+      provider: 'tmdb',
+      ...item,
+    })),
+  )
 }
