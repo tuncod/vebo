@@ -21,7 +21,9 @@ const id = ref('tt0137523')
 
 const pending = ref(false)
 const error = ref<string | null>(null)
-const result = ref(null)
+const results = ref([])
+const selectedIndex = ref(0)
+const result = computed(() => results.value[selectedIndex.value] ?? null)
 const tmdbDetails = ref(null)
 
 const lookup = async () => {
@@ -29,7 +31,8 @@ const lookup = async () => {
 
   pending.value = true
   error.value = null
-  result.value = null
+  results.value = []
+  selectedIndex.value = 0
   tmdbDetails.value = null
 
   try {
@@ -47,18 +50,8 @@ const lookup = async () => {
       throw new Error('No Wikidata match found.')
     }
 
-    if (results.length > 1) {
-      throw new Error('Multiple Wikidata matches found.')
-    }
-
-    result.value = results[0]
-
-    if (result.value.tmdb) {
-      console.log(`TMDB ${type.value.toUpperCase()}: `, Number(result.value.tmdb))
-      tmdbDetails.value = type.value === 'movie' || result.value.type === 'movie'
-        ? await tmdb.movies.details(Number(result.value.tmdb))
-        : await tmdb.tv_series.details(Number(result.value.tmdb))
-    }
+    results.value = results
+    await loadTMDBDetails()
   }
   catch (cause) {
     error.value = cause instanceof Error
@@ -67,6 +60,27 @@ const lookup = async () => {
   }
   finally {
     pending.value = false
+  }
+}
+
+const loadTMDBDetails = async () => {
+  tmdbDetails.value = null
+  if (!result.value?.tmdb || !result.value.type) return
+
+  const tmdbId = Number(result.value.tmdb)
+  tmdbDetails.value = result.value.type === 'movie'
+    ? await tmdb.movies.details(tmdbId)
+    : await tmdb.tv_series.details(tmdbId)
+}
+
+const selectResult = async (index: number) => {
+  selectedIndex.value = index
+  error.value = null
+  try {
+    await loadTMDBDetails()
+  }
+  catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Unable to load TMDB details.'
   }
 }
 
@@ -142,6 +156,23 @@ const providerIds = computed(() => {
     </p>
 
     <section v-if="result" class="space-y-4">
+      <div v-if="results.length > 1" class="rounded-xl border p-4">
+        <h2 class="mb-3 font-semibold">Multiple Wikidata matches</h2>
+        <p class="mb-3 text-sm text-gray-500">Choose the matching entity. Different media types are kept separate.</p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="(item, index) in results"
+            :key="item.wikidata"
+            type="button"
+            class="rounded-lg border px-3 py-2 text-sm"
+            :class="selectedIndex === index ? 'bg-primary text-white' : ''"
+            @click="selectResult(index)"
+          >
+            {{ item.wikidata }} · {{ item.type ?? 'unknown type' }}
+          </button>
+        </div>
+      </div>
+
       <div class="rounded-xl border p-4">
         <h2 class="mb-3 font-semibold">
           Wikidata entity
@@ -157,7 +188,10 @@ const providerIds = computed(() => {
         </a>
 
         <p class="mt-1 text-sm text-gray-500">
-          Type: {{ result.type ?? 'Unknown' }}
+          Type: {{ result.type ?? 'Unknown / ambiguous' }}
+        </p>
+        <p v-if="result.tmdbMovie || result.tmdbTV" class="mt-2 text-sm text-gray-500">
+          TMDB movie: {{ result.tmdbMovie ?? 'n/a' }} · TMDB TV: {{ result.tmdbTV ?? 'n/a' }}
         </p>
       </div>
 
