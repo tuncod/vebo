@@ -195,4 +195,4 @@ export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): P
 }
 
 export const findManyByTMDB = (ids: readonly { readonly id: string | number; readonly type: TMDBType }[]): string =>
-  findManyByIds(ids.map(item => ({ provider: 'tmdb', ...item }))),
+  findManyByIds(ids.map(item => ({ provider: 'tmdb', ...item })));
