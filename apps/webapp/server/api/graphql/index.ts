@@ -1,4 +1,5 @@
 import { createSchema, createYoga } from 'graphql-yoga'
+import { toWebRequest } from 'h3'
 
 const schema = createSchema({
   typeDefs: /* GraphQL */ `
@@ -19,5 +20,5 @@ const yoga = createYoga({
 })
 
 export default defineEventHandler((event) => {
-  return yoga(event)
+  return yoga.fetch(toWebRequest(event))
 })
