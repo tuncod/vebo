@@ -36,7 +36,7 @@ export interface WikidataIds {
 type Binding = Record<string, SparqlBinding>
 
 const PROVIDERS = {
-  // imdb: 'P345',
+  imdb: 'P345',
   tmdbMovie: 'P4947',
   tmdbTV: 'P4983',
   elcinema: 'P3136', // 'P3135',
@@ -46,9 +46,10 @@ const PROVIDERS = {
   metacritic: 'P1712',
   letterboxd: 'P6127',
   plex: 'P11460',
-  trakt: 'P12492', // in tv shows using different id P8013
+  trakt: 'P12492',
+  traktTV: 'P8013'
   mdl: 'P4086',
-  mal: 'P4086', // there different one too.. not sure which one P4087
+  mal: 'P4087'
   anilist: 'P8729',
   kitsu: 'P7434',
   notifymoe: 'P12427',
@@ -119,7 +120,8 @@ ${values(ids)}
     }
 
     ?entity wdt:${property} ?tmdb.
-    BIND("${type}" AS ?type)
+    BIND("${type}" AS ?lookupType)
+    BIND(?tmdb AS ?lookupTmdb)
   }`
 }
 
@@ -131,16 +133,7 @@ ${values(ids)}
 
     ?entity wdt:P345 ?imdb.
 
-    OPTIONAL { ?entity wdt:P4947 ?movieTmdb. }
-    OPTIONAL { ?entity wdt:P4983 ?tvTmdb. }
 
-    BIND(COALESCE(?movieTmdb, ?tvTmdb) AS ?tmdb)
-
-    BIND(
-      IF(BOUND(?movieTmdb), "movie",
-        IF(BOUND(?tvTmdb), "tv", "unknown")
-      ) AS ?type
-    )
   }
 `
 
@@ -199,6 +192,22 @@ WHERE {
   ${branches.join('\nUNION\n')}
 
   ${providerFields}
+
+  BIND(
+    IF(BOUND(?lookupType), ?lookupType,
+      IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
+        IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
+      )
+    ) AS ?type
+  )
+
+  BIND(
+    IF(BOUND(?lookupTmdb), ?lookupTmdb,
+      IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), ?tmdbMovie,
+        IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), ?tmdbTV, "")
+      )
+    ) AS ?tmdb
+  )
 }
 `
 }
