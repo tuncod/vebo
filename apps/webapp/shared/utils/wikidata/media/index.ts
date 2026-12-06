@@ -39,7 +39,7 @@ const PROVIDERS = {
   // imdb: 'P345',
   tmdbMovie: 'P4947',
   tmdbTV: 'P4983',
-  elcinema: 'P3135',
+  elcinema: 'P3136', // 'P3135',
   netflix: 'P1874',
   apple: 'P9751', // not sure yet if it includes movies 
   rt: 'P1258',
@@ -48,13 +48,16 @@ const PROVIDERS = {
   plex: 'P11460',
   trakt: 'P12492', // in tv shows using different id P8013
   mdl: 'P4086',
-  mal: 'P4087',
+  mal: 'P4086', // there different one too.. not sure which one P4087
   anilist: 'P8729',
   kitsu: 'P7434',
+  notifymoe: 'P12427',
+  animeplanet: 'P1985',
   anidb: 'P5646',
   tvmaze: 'P5032',
   tvdb: 'P2603',
   fanart: 'P4803',
+  subreddit: 'P3984',
 } as const
 
 const normalizeTMDBId = (id: string | number): string => {
@@ -234,10 +237,13 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
     mal: getValue(binding, 'mal'),
     anilist: getValue(binding, 'anilist'),
     kitsu: getValue(binding, 'kitsu'),
+    notifymoe: getValue(binding, 'notifymoe'),
+    animeplanet: getValue(binding, 'animeplanet'),
     anidb: getValue(binding, 'anidb'),
     tvmaze: getValue(binding, 'tvmaze'),
     tvdb: getValue(binding, 'tvdb'),
     fanart: getValue(binding, 'fanart'),
+    subreddit: getValue(binding, 'subreddit'),
   }
 }
 
