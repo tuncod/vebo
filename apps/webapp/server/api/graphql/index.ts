@@ -1,18 +1,6 @@
-import { createSchema, createYoga } from 'graphql-yoga'
+import { createYoga } from 'graphql-yoga'
 import { toWebRequest } from 'h3'
-
-const schema = createSchema({
-  typeDefs: /* GraphQL */ `
-    type Query {
-      hello: String!
-    }
-  `,
-  resolvers: {
-    Query: {
-      hello: () => 'Hello from VEBO!'
-    }
-  }
-})
+import { schema } from '../../graphql/schema'
 
 const yoga = createYoga({
   schema,
