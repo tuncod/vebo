@@ -124,13 +124,12 @@ const buildTMDBBranch = (
 
   return `
   {
-    VALUES ?tmdb {
+    VALUES ?lookupTmdb {
 ${values(ids)}
     }
 
-    ?entity wdt:${property} ?tmdb.
+    ?entity wdt:${property} ?lookupTmdb.
     BIND("${type}" AS ?lookupType)
-    BIND(?tmdb AS ?lookupTmdb)
   }`
 }
 
