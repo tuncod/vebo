@@ -44,13 +44,13 @@ const lookup = async () => {
           type: type.value,
         }
 
-    const results = await resolveMany(wikibase, [input])
+    const matches = await resolveMany(wikibase, [input])
 
-    if (!results.length) {
+    if (!matches.length) {
       throw new Error('No Wikidata match found.')
     }
 
-    results.value = results
+    results.value = matches
     await loadTMDBDetails()
   }
   catch (cause) {
