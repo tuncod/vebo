@@ -36,6 +36,7 @@ export interface WikidataIds {
   readonly kitsu: string | null
   readonly notifymoe: string | null
   readonly animeplanet: string | null
+  readonly ann: string | null
   readonly anidb: string | null
   readonly tvmaze: string | null
   readonly tvdb: string | null
@@ -67,6 +68,7 @@ const PROVIDERS = {
   kitsu: 'P7434',
   notifymoe: 'P12427',
   animeplanet: 'P11349',
+  ann: 'P1985',
   anidb: 'P5646',
   tvmaze: 'P5032',
   tvdb: 'P2603',
