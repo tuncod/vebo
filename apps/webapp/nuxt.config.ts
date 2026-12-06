@@ -61,6 +61,20 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      meta: [
+        {
+          name: 'viewport',
+          content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content'
+        },
+        {
+          name: 'mobile-web-app-capable',
+          content: 'yes'
+        },
+        {
+          name: 'apple-mobile-web-app-capable',
+          content: 'yes'
+        }
+      ],
       script: [
         {
           src: 'https://unpkg.com/eruda',
