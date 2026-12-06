@@ -17,12 +17,18 @@ export interface WikidataIds {
   readonly wikidata: string
   readonly type: TMDBType | null
   readonly tmdb: string | null
+  readonly tmdbMovie: string | null
+  readonly tmdbTV: string | null
   readonly imdb: string | null
   readonly elcinema: string | null
   readonly netflix: string | null
+  readonly apple: string | null
   readonly rt: string | null
   readonly metacritic: string | null
+  readonly letterboxd: string | null
+  readonly plex: string | null
   readonly trakt: string | null
+  readonly traktTV: string | null
   readonly mdl: string | null
   readonly mal: string | null
   readonly anilist: string | null
@@ -31,6 +37,9 @@ export interface WikidataIds {
   readonly tvmaze: string | null
   readonly tvdb: string | null
   readonly fanart: string | null
+  readonly notifymoe: string | null
+  readonly animeplanet: string | null
+  readonly subreddit: string | null
 }
 
 type Binding = Record<string, SparqlBinding>
@@ -233,6 +242,8 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
     wikidata,
     type: getType(getValue(binding, 'type')),
     tmdb: getValue(binding, 'tmdb'),
+    tmdbMovie: getValue(binding, 'tmdbMovie'),
+    tmdbTV: getValue(binding, 'tmdbTV'),
     imdb: getValue(binding, 'imdb'),
     elcinema: getValue(binding, 'elcinema'),
     netflix: getValue(binding, 'netflix'),
@@ -242,6 +253,7 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
     letterboxd: getValue(binding, 'letterboxd'),
     plex: getValue(binding, 'plex'),
     trakt: getValue(binding, 'trakt'),
+    traktTV: getValue(binding, 'traktTV'),
     mdl: getValue(binding, 'mdl'),
     mal: getValue(binding, 'mal'),
     anilist: getValue(binding, 'anilist'),
