@@ -36,11 +36,15 @@ export interface WikidataIds {
 type Binding = Record<string, SparqlBinding>
 
 const PROVIDERS = {
+  tmdbMovie: 'P4947',
+  tmdbTV: 'P4983',
   elcinema: 'P3135',
   netflix: 'P1874',
   rt: 'P1258',
   metacritic: 'P1712',
-  trakt: 'P6612',
+  letterboxd: 'P6127',
+  plex: 'P11460',
+  trakt: 'P12492',
   mdl: 'P4086',
   mal: 'P4087',
   anilist: 'P8729',
