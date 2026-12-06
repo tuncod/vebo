@@ -54,10 +54,10 @@ const lookup = async () => {
     result.value = results[0]
 
     if (result.value.tmdb) {
-      console.log(`TMDB ${type.value.toUpperCase}: `, Number(result.value.tmdb))
+      console.log(`TMDB ${type.value.toUpperCase()}: `, Number(result.value.tmdb))
       tmdbDetails.value = type.value === 'movie' || result.value.type === 'movie'
         ? await tmdb.movies.details(Number(result.value.tmdb))
-        : await tmdb.tv.details(Number(result.value.tmdb))
+        : await tmdb.tv_series.details(Number(result.value.tmdb))
     }
   }
   catch (cause) {
