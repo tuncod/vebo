@@ -1,17 +1,12 @@
-import { ofetch } from 'ofetch'
-import { setResponseHeader } from 'h3'
 import { tmdb } from '#server/utils/tmdb'
 
 export default defineEventHandler(async (event) => {
   const path = event.context.params._
   const query = getQuery(event)
 
-  const data = tmdb(path, {
-    query,
-  })
+  // The browser SDK appends its placeholder api_key to every request.
+  // Never forward that value to the upstream TMDB client.
+  delete query.api_key
 
-  // setResponseHeader(event, 'x-tmdb-keys-used', String(usedKeys.size))
-  // setResponseHeader(event, 'x-tmdb-key-attempts', String(i + 1))
-
-  return data
+  return tmdb(path, { query })
 })
