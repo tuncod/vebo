@@ -24,8 +24,14 @@ describe('findManyByIds', () => {
     assert.match(query, /wdt:P4947 \?lookupTmdb/)
     assert.match(query, /wdt:P4983 \?lookupTmdb/)
     assert.match(query, /OPTIONAL \{ \?entity wdt:P345 \?imdb\. \}/)
-    assert.match(query, /OPTIONAL \{ \?entity wdt:P8013 \?traktTV\. \}/)
-    assert.match(query, /OPTIONAL \{ \?entity wdt:P4087 \?mal\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P8013 \?trakt\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P4086 \?mal\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P4087 \?malManga\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P5646 \?anidb\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P9586 \?appleMovie\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P9751 \?appleTV\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P11349 \?animeplanet\. \}/)
+    assert.match(query, /OPTIONAL \{ \?entity wdt:P1985 \?ann\. \}/)
   })
 
   it('rejects malformed identifiers', () => {
@@ -42,7 +48,7 @@ describe('parseWikidataIds', () => {
       results: {
         bindings: [
           row({ entity: 'http://www.wikidata.org/entity/Q42', type: 'movie', tmdb: '550', tmdbMovie: '550', imdb: 'tt0137523', mal: '123' }),
-          row({ entity: 'http://www.wikidata.org/entity/Q42', type: 'movie', tmdb: '550', tmdbMovie: '550', imdb: 'tt0137523', mal: '123', traktTV: '456' }),
+          row({ entity: 'http://www.wikidata.org/entity/Q42', type: 'movie', tmdb: '550', tmdbMovie: '550', imdb: 'tt0137523', mal: '123', malManga: '789', trakt: 'movies/fight-club-1999', traktId: '550', anidb: '22' }),
         ],
       },
     } as SparqlResponse<Record<string, SparqlBinding>>
@@ -53,7 +59,11 @@ describe('parseWikidataIds', () => {
     assert.equal(parsed[0]?.tmdb, '550')
     assert.equal(parsed[0]?.imdb, 'tt0137523')
     assert.equal(parsed[0]?.mal, '123')
-    assert.equal(parsed[0]?.traktTV, '456')
+    assert.equal(parsed[0]?.malManga, '789')
+    assert.equal(parsed[0]?.trakt, 'movies/fight-club-1999')
+    assert.equal(parsed[0]?.traktId, '550')
+    assert.equal(parsed[0]?.traktTV, 'movies/fight-club-1999')
+    assert.equal(parsed[0]?.anidb, '22')
   })
 
   it('does not invent a type for unknown or ambiguous Wikidata entities', () => {
