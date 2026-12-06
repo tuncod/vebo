@@ -3,6 +3,11 @@ import { queryResolvers } from './resolvers/query'
 
 export const schema = createSchema({
   typeDefs: /* GraphQL */ `
+    enum TimeWindow {
+      day
+      week
+    }
+
     type Movie {
       id: Int!
       title: String
@@ -13,7 +18,7 @@ export const schema = createSchema({
 
     type Query {
       hello: String!
-      trendingMovies: [Movie!]!
+      trendingMovies(time_window: TimeWindow = week): [Movie!]!
     }
   `,
 

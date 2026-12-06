@@ -5,11 +5,11 @@ export const queryResolvers = {
 
   trendingMovies: async (
     _: unknown,
-    __: unknown,
+    args: { time_window: 'day' | 'week' },
     ctx: GraphQLContext
   ) => {
     const response = await ctx.tmdb.trending.movies({
-      time_window: 'week'
+      time_window: args.time_window
     })
 
     return response.results
