@@ -6,7 +6,7 @@ import { createContext } from '../../graphql/context'
 const yoga = createYoga({
   schema,
   graphqlEndpoint: '/api/graphql',
-  context: () => createContext()
+  context: async () => createContext()
 })
 
 export default defineEventHandler((event) => {

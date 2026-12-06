@@ -3,19 +3,22 @@ import type { TMDBOptions } from '@lorenzopant/tmdb/types'
 import freekeys from 'freekeys'
 
 export class TMDB extends BaseTMDB {
-  constructor(accessToken: string, options: TMDBOptions = {}) {
+  constructor(options: TMDBOptions = {}) {
     super('apikey', options)
-    this.setKeys()
   }
 
-  async setKeys() {
+  async initialize() {
     const { tmdb_key } = await freekeys()
     this.client.accessToken = tmdb_key
+
+    return this
   }
 }
 
-export const createClient = (options: TMDBOptions = {}): TMDB => {
-  return new TMDB(options)
+let clientPromise: Promise<TMDB> | undefined
+
+export function createClient(options: TMDBOptions = {}) {
+  return clientPromise ??= new TMDB(options).initialize()
 }
 
 export const tmdb = createClient()

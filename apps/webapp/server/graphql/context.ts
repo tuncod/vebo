@@ -1,9 +1,11 @@
-export function createContext() {
+import { createClient } from '../utils/tmdb'
+
+export async function createContext() {
   return {
-    // We'll add dependencies here.
+    tmdb: await createClient()
   }
 }
 
-export type GraphQLContext = ReturnType<
-  typeof createContext
+export type GraphQLContext = Awaited<
+  ReturnType<typeof createContext>
 >
