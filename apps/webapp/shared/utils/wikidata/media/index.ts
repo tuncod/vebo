@@ -36,15 +36,17 @@ export interface WikidataIds {
 type Binding = Record<string, SparqlBinding>
 
 const PROVIDERS = {
+  imdb: 'P345',
   tmdbMovie: 'P4947',
   tmdbTV: 'P4983',
   elcinema: 'P3135',
   netflix: 'P1874',
+  apple: 'P9751', // not sure yet if it includes movies 
   rt: 'P1258',
   metacritic: 'P1712',
   letterboxd: 'P6127',
   plex: 'P11460',
-  trakt: 'P12492',
+  trakt: 'P12492', // in tv shows using different id P8013
   mdl: 'P4086',
   mal: 'P4087',
   anilist: 'P8729',
@@ -222,8 +224,11 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
     imdb: getValue(binding, 'imdb'),
     elcinema: getValue(binding, 'elcinema'),
     netflix: getValue(binding, 'netflix'),
+    apple: getValue(binding, 'apple'),
     rt: getValue(binding, 'rt'),
     metacritic: getValue(binding, 'metacritic'),
+    letterboxd: getValue(binding, 'letterboxd'),
+    plex: getValue(binding, 'plex'),
     trakt: getValue(binding, 'trakt'),
     mdl: getValue(binding, 'mdl'),
     mal: getValue(binding, 'mal'),
