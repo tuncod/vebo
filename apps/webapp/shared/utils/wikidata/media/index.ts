@@ -56,9 +56,9 @@ const PROVIDERS = {
   letterboxd: 'P6127',
   plex: 'P11460',
   trakt: 'P12492',
-  traktTV: 'P8013'
+  traktTV: 'P8013',
   mdl: 'P4086',
-  mal: 'P4087'
+  mal: 'P4087',
   anilist: 'P8729',
   kitsu: 'P7434',
   notifymoe: 'P12427',
