@@ -36,7 +36,7 @@ export interface WikidataIds {
 type Binding = Record<string, SparqlBinding>
 
 const PROVIDERS = {
-  imdb: 'P345',
+  // imdb: 'P345',
   tmdbMovie: 'P4947',
   tmdbTV: 'P4983',
   elcinema: 'P3135',
