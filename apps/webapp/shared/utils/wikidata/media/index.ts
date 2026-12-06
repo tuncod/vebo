@@ -30,6 +30,8 @@ export interface WikidataIds {
   readonly traktTV: string | null
   readonly mdl: string | null
   readonly mal: string | null
+  readonly malManga: string | null
+  readonly ann: string | null
   readonly anilist: string | null
   readonly kitsu: string | null
   readonly notifymoe: string | null
@@ -57,12 +59,14 @@ const PROVIDERS = {
   plex: 'P11460',
   trakt: 'P8013',
   traktId: 'P12492',
-  mdl: 'P4086',
-  mal: 'P4087',
+  mdl: 'P3868',
+  mal: 'P4086',
+  malManga: 'P4087',
+  ann: 'P1985',
   anilist: 'P8729',
   kitsu: 'P7434',
   notifymoe: 'P12427',
-  animeplanet: 'P1985',
+  animeplanet: 'P11349',
   anidb: 'P5646',
   tvmaze: 'P5032',
   tvdb: 'P2603',
@@ -142,18 +146,15 @@ WHERE {
     { BIND(?matchedEntity AS ?entity) BIND("match" AS ?relation) }
     UNION
     {
-      ?matchedEntity wdt:P31/wdt:P279* wd:Q5398426.
-      ?matchedEntity wdt:P527 ?entity.
-      BIND("part" AS ?relation)
+      ?entity wdt:P179 ?matchedEntity.
+      BIND("related" AS ?relation)
     }
   }
   ${providerFields}
   BIND(
     IF(BOUND(?lookupType), ?lookupType,
-      IF(?relation = "part", "tv",
-        IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
-          IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
-        )
+      IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
+        IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
       )
     ) AS ?type
   )
@@ -178,7 +179,7 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
   return {
     wikidata,
     matchedWikidata: getQID(getValue(binding, 'matchedEntity')) ?? wikidata,
-    relatedTo: getValue(binding, 'relation') === 'part' ? getQID(getValue(binding, 'matchedEntity')) : null,
+    relatedTo: getValue(binding, 'relation') === 'related' ? getQID(getValue(binding, 'matchedEntity')) : null,
     type: getType(getValue(binding, 'type')), tmdb: getValue(binding, 'tmdb'),
     tmdbMovie: getValue(binding, 'tmdbMovie'), tmdbTV: getValue(binding, 'tmdbTV'),
     imdb: getValue(binding, 'imdb'), elcinema: getValue(binding, 'elcinema'), netflix: getValue(binding, 'netflix'),
@@ -187,7 +188,8 @@ const parseBinding = (binding: Binding): WikidataIds | null => {
     rt: getValue(binding, 'rt'), metacritic: getValue(binding, 'metacritic'),
     letterboxd: getValue(binding, 'letterboxd'), plex: getValue(binding, 'plex'), trakt: getValue(binding, 'trakt'),
     traktId: getValue(binding, 'traktId'), traktTV: getValue(binding, 'trakt'),
-    mdl: getValue(binding, 'mdl'), mal: getValue(binding, 'mal'),
+    mdl: getValue(binding, 'mdl'), mal: getValue(binding, 'mal'), malManga: getValue(binding, 'malManga'),
+    ann: getValue(binding, 'ann'),
     anilist: getValue(binding, 'anilist'), kitsu: getValue(binding, 'kitsu'), notifymoe: getValue(binding, 'notifymoe'),
     animeplanet: getValue(binding, 'animeplanet'), anidb: getValue(binding, 'anidb'), tvmaze: getValue(binding, 'tvmaze'),
     tvdb: getValue(binding, 'tvdb'), fanart: getValue(binding, 'fanart'), subreddit: getValue(binding, 'subreddit'),
