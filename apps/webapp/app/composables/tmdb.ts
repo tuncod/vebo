@@ -1,8 +1,6 @@
 import { TMDB as BaseTMDB } from '@lorenzopant/tmdb'
 import type { TMDBOptions } from '@lorenzopant/tmdb/types'
 
-const TMDB_API_KEY = '8301a21598f8b45668d5711a814f01f6'
-
 /**
  * The SDK doesn't expose a baseURL option, so keep its internal URL override
  * isolated here instead of spreading that implementation detail across the app.
@@ -21,7 +19,7 @@ class VeboTMDB extends BaseTMDB {
 /**
  * Returns a TMDB client routed through VEBO's same-origin API proxy.
  *
- * The SDK keeps a reference to the options object, so updating its language
+ * The SDK stores the options object by reference, so updating its language
  * when the active locale changes affects subsequent requests without
  * recreating the client.
  */
@@ -43,7 +41,9 @@ export const useTMDB = () => {
     retry: true,
   }
 
-  const tmdb = new VeboTMDB(TMDB_API_KEY, options, baseURL)
+  // The proxy authenticates upstream requests on the server. This placeholder
+  // is removed by the proxy and is never a TMDB credential.
+  const tmdb = new VeboTMDB('demo-key', options, baseURL)
 
   watch(
     locale,
