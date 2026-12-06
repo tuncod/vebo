@@ -154,14 +154,14 @@ WHERE {
   }
   ${providerFields}
   BIND(
-    IF(BOUND(?lookupType), ?lookupType,
+    IF(?relation = "match" && BOUND(?lookupType), ?lookupType,
       IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
         IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), "tv", "unknown")
       )
     ) AS ?type
   )
   BIND(
-    IF(BOUND(?lookupTmdb), ?lookupTmdb,
+    IF(?relation = "match" && BOUND(?lookupTmdb), ?lookupTmdb,
       IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), ?tmdbMovie,
         IF(BOUND(?tmdbTV) && !BOUND(?tmdbMovie), ?tmdbTV, "")
       )
