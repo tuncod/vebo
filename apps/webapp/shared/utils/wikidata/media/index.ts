@@ -65,15 +65,15 @@ const PROVIDERS = {
 
 const normalizeTMDBId = (id: string | number): string => {
   const value = String(id).trim()
-  if (!/^\d+$/.test(value)) throw new TypeError(\`Invalid TMDB ID: \${value}\`)
+  if (!/^\d+$/.test(value)) throw new TypeError(`Invalid TMDB ID: ${value}`)
   const numeric = Number(value)
-  if (!Number.isSafeInteger(numeric) || numeric <= 0) throw new RangeError(\`Invalid TMDB ID: \${value}\`)
+  if (!Number.isSafeInteger(numeric) || numeric <= 0) throw new RangeError(`Invalid TMDB ID: ${value}`)
   return String(numeric)
 }
 
 const normalizeIMDbId = (id: string): string => {
   const value = id.trim().toLowerCase()
-  if (!/^tt\d+$/.test(value)) throw new TypeError(\`Invalid IMDb ID: \${id}\`)
+  if (!/^tt\d+$/.test(value)) throw new TypeError(`Invalid IMDb ID: ${id}`)
   return value
 }
 
@@ -82,30 +82,30 @@ const normalizeLookup = (lookup: LookupId): LookupId => lookup.provider === 'tmd
   : { ...lookup, id: normalizeIMDbId(lookup.id) }
 
 const getLookupKey = (lookup: LookupId): string => lookup.provider === 'tmdb'
-  ? \`tmdb:\${lookup.type}:\${lookup.id}\`
-  : \`imdb:\${lookup.id}\`
+  ? `tmdb:${lookup.type}:${lookup.id}`
+  : `imdb:${lookup.id}`
 
-const values = (ids: readonly string[]): string => ids.map(id => \`      "\${id}"\`).join('\n')
+const values = (ids: readonly string[]): string => ids.map(id => `      "${id}"`).join('\n')
 
 const buildTMDBBranch = (ids: readonly string[], type: TMDBType): string => {
   const property = type === 'movie' ? 'P4947' : 'P4983'
-  return \`
+  return `
   {
     VALUES ?lookupTmdb {
-\${values(ids)}
+${values(ids)}
     }
-    ?entity wdt:\${property} ?lookupTmdb.
-    BIND("\${type}" AS ?lookupType)
-  }\`
+    ?entity wdt:${property} ?lookupTmdb.
+    BIND("${type}" AS ?lookupType)
+  }`
 }
 
-const buildIMDbBranch = (ids: readonly string[]): string => \`
+const buildIMDbBranch = (ids: readonly string[]): string => `
   {
     VALUES ?imdb {
-\${values(ids)}
+${values(ids)}
     }
     ?entity wdt:P345 ?imdb.
-  }\`
+  }`
 
 /** Build a multi-ID Wikidata query and enrich every matching entity with provider IDs. */
 export const findManyByIds = (input: readonly LookupId[]): string => {
@@ -120,16 +120,16 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
   if (tvIds.length) branches.push(buildTMDBBranch(tvIds, 'tv'))
   if (imdbIds.length) branches.push(buildIMDbBranch(imdbIds))
 
-  const providerFields = Object.entries(PROVIDERS).map(([name, property]) => \`  OPTIONAL { ?entity wdt:\${property} ?\${name}. }\`).join('\n')
-  return \`
+  const providerFields = Object.entries(PROVIDERS).map(([name, property]) => `  OPTIONAL { ?entity wdt:${property} ?${name}. }`).join('\n')
+  return `
 SELECT DISTINCT
   ?entity
   ?type
   ?tmdb
-\${Object.keys(PROVIDERS).map(name => \`  ?\${name}\`).join('\n')}
+${Object.keys(PROVIDERS).map(name => `  ?${name}`).join('\n')}
 WHERE {
-  \${branches.join('\nUNION\n')}
-  \${providerFields}
+  ${branches.join('\nUNION\n')}
+  ${providerFields}
   BIND(
     IF(BOUND(?lookupType), ?lookupType,
       IF(BOUND(?tmdbMovie) && !BOUND(?tmdbTV), "movie",
@@ -145,7 +145,7 @@ WHERE {
     ) AS ?tmdb
   )
 }
-\`
+`
 }
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
