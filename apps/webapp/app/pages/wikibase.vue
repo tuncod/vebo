@@ -1,6 +1,7 @@
 
 <script setup lang="ts">
 import { WikiBase, resolveMany } from '#shared/utils/wikidata'
+import type { WikidataIds } from '#shared/utils/wikidata'
 import {
   WIKIDATA_INSTANCE,
   WIKIDATA_SPARQL_ENDPOINT,
@@ -21,7 +22,7 @@ const id = ref('tt0137523')
 
 const pending = ref(false)
 const error = ref<string | null>(null)
-const results = ref([])
+const results = ref<WikidataIds[]>([])
 const selectedIndex = ref(0)
 const result = computed(() => results.value[selectedIndex.value] ?? null)
 const tmdbDetails = ref(null)
