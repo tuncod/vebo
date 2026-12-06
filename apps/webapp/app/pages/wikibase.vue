@@ -70,8 +70,8 @@ const loadTMDBDetails = async () => {
 
   const tmdbId = Number(result.value.tmdb)
   tmdbDetails.value = result.value.type === 'movie'
-    ? await tmdb.movies.details(tmdbId)
-    : await tmdb.tv_series.details(tmdbId)
+    ? await tmdb.movies.details({ movie_id: tmdbId })
+    : await tmdb.tv_series.details({ series_id: tmdbId })
 }
 
 const selectResult = async (index: number) => {
