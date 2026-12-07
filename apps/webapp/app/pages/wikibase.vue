@@ -90,7 +90,10 @@ const providerIds = computed(() => {
 
   return Object.entries(result.value)
     .filter(([key]) => !['wikidata', 'type', 'relatedWikidata'].includes(key))
-    .map(([provider, value]) => ({ provider, value }))
+    .map(([provider, value]) => ({
+      provider,
+      value: Array.isArray(value) ? value.join(', ') : value,
+    }))
 })
 
 const tmdbTitle = computed(() => tmdbDetails.value?.title || tmdbDetails.value?.name || null)
