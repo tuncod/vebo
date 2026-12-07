@@ -82,8 +82,6 @@ const ANIME_PROPERTY_FIELDS = {
 
 const PROPERTY_IDS = [...Object.keys(PROPERTY_FIELDS), ...Object.keys(ANIME_PROPERTY_FIELDS)]
 const ANIME_PROPERTY_IDS = Object.keys(ANIME_PROPERTY_FIELDS)
-const RELATED_LIMIT = 250
-
 const normalizeTMDBId = (id: string | number): string => {
   const value = String(id).trim()
   if (!/^\d+$/.test(value)) throw new TypeError('Invalid TMDB ID: ' + value)
@@ -174,16 +172,18 @@ const buildRelatedAnimeIdentifiersQuery = (primaryIds: readonly string[]): strin
   '  VALUES ?primaryEntity {',
   entityValues(primaryIds),
   '  }',
-  '  { ?relatedEntity wdt:P179 ?primaryEntity. }',
-  '  UNION',
-  '  { ?primaryEntity wdt:P179 ?relatedEntity. }',
+  '{',
+  '    { ?relatedEntity wdt:P179 ?primaryEntity. }',
+  '    UNION',
+  '    { ?primaryEntity wdt:P527 ?relatedEntity. }',
+  '  }',
   '  FILTER(?relatedEntity != ?primaryEntity)',
   '  ?relatedEntity ?property ?identifier.',
   '  VALUES ?property {',
   propertyValues(ANIME_PROPERTY_IDS),
   '  }',
   '}',
-  'LIMIT ' + RELATED_LIMIT,
+
 ].join('\n')
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
@@ -335,7 +335,7 @@ const mergeRelatedIdentifiers = (
 
 
 /**
- * Resolve primary entities first, then fetch their identifiers and related anime IDs.
+ * Resolve primary entities first, then fetch their identifiers and directly linked anime IDs.
  */
 export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): Promise<WikidataIds[]> => {
   // 1. Match IMDb/TMDB IDs to QIDs. No provider-property fan-out here.
@@ -354,8 +354,8 @@ export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): P
     primaryIdentifierResponse.results.bindings,
   )
 
-  // 3. Fetch only related entities that actually carry anime-provider IDs.
-  //    Joining the identifiers in the same query avoids materializing huge QID lists.
+  // 3. Fetch only direct series parts (P527) and entries whose series is P179.
+  //    Join anime-provider identifiers in the same query; never expand a QID list.
   const relatedResponse = await client.query<Binding>(
     buildRelatedAnimeIdentifiersQuery(primaryIds),
   )
