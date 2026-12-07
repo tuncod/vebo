@@ -74,14 +74,16 @@ const ANIME_PROPERTY_FIELDS = {
   P4086: 'mal',
   P1985: 'ann',
   P8729: 'anilist',
-  P7434: 'kitsu',
+  P11495: 'kitsu',
   P12427: 'notifymoe',
   P11349: 'animeplanet',
   P5646: 'anidb',
 } as const satisfies Record<string, AnimeProviderField>
 
 const PROPERTY_IDS = [...Object.keys(PROPERTY_FIELDS), ...Object.keys(ANIME_PROPERTY_FIELDS)]
-const RELATED_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361|wdt:P527|^wdt:P527)'
+const ANIME_PROPERTY_IDS = Object.keys(ANIME_PROPERTY_FIELDS)
+const RELATED_LIMIT = 100
+const IDENTIFIER_BATCH_SIZE = 50
 
 const normalizeTMDBId = (id: string | number): string => {
   const value = String(id).trim()
@@ -127,9 +129,9 @@ const buildIMDbBranch = (ids: readonly string[]): string => [
   '  }',
 ].join('\n')
 
-const propertyValues = PROPERTY_IDS.map(id => '    wdt:' + id).join('\n')
+const propertyValues = (propertyIds: readonly string[]): string => propertyIds.map(id => '    wdt:' + id).join('\n')
 
-/** Builds the fast, direct-entity lookup. Related entities are fetched separately. */
+/** Resolve only the matching QIDs first. Keep this query deliberately tiny. */
 export const findManyByIds = (input: readonly LookupId[]): string => {
   const lookups = [...new Map(input.map(normalizeLookup).map(item => [getLookupKey(item), item])).values()]
   if (!lookups.length) throw new RangeError('At least one lookup ID is required')
@@ -144,29 +146,17 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
   if (imdbIds.length) branches.push(buildIMDbBranch(imdbIds))
 
   return [
-    'SELECT DISTINCT ?matchedEntity ?lookupType ?property ?identifier',
+    'SELECT DISTINCT ?matchedEntity ?lookupType',
     'WHERE {',
-    '  { ' + branches.join('\nUNION\n') + ' }',
-    '  ?matchedEntity ?property ?identifier.',
-    '  VALUES ?property {',
-    propertyValues,
-    '  }',
+    '  ' + branches.join('\n  UNION\n  '),
     '}',
   ].join('\n')
 }
 
-const buildRelatedQuery = (primaryIds: readonly string[]): string => [
-  'SELECT DISTINCT ?primaryEntity ?relatedEntity',
-  'WHERE {',
-  '  VALUES ?primaryEntity {',
-  entityValues(primaryIds),
-  '  }',
-  '  ?relatedEntity ' + RELATED_PATH + ' ?primaryEntity.',
-  '  FILTER(?relatedEntity != ?primaryEntity)',
-  '}',
-].join('\n')
-
-const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
+const buildEntityIdentifiersQuery = (
+  entityIds: readonly string[],
+  propertyIds: readonly string[] = PROPERTY_IDS,
+): string => [
   'SELECT DISTINCT ?entity ?property ?identifier',
   'WHERE {',
   '  VALUES ?entity {',
@@ -174,10 +164,30 @@ const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
   '  }',
   '  ?entity ?property ?identifier.',
   '  VALUES ?property {',
-  propertyValues,
+  propertyValues(propertyIds),
   '  }',
   '}',
 ].join('\n')
+
+const buildRelatedQuery = (primaryIds: readonly string[]): string => [
+  'SELECT DISTINCT ?primaryEntity ?relatedEntity',
+  'WHERE {',
+  '  VALUES ?primaryEntity {',
+  entityValues(primaryIds),
+  '  }',
+  '  { ?relatedEntity wdt:P179 ?primaryEntity. }',
+  '  UNION',
+  '  { ?primaryEntity wdt:P179 ?relatedEntity. }',
+  '  FILTER(?relatedEntity != ?primaryEntity)',
+  '}',
+  'LIMIT ' + RELATED_LIMIT,
+].join('\n')
+
+const chunks = <T>(items: readonly T[], size: number): T[][] => {
+  const result: T[][] = []
+  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size))
+  return result
+}
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
 const getQID = (uri: string | null): string | null => uri?.match(/entity\/(Q\d+)$/)?.[1] ?? null
@@ -312,20 +322,44 @@ const mergeRelatedIdentifiers = (
  * related QIDs and collect their anime-provider identifiers.
  */
 export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): Promise<WikidataIds[]> => {
-  const primaryResponse = await client.query<Binding>(findManyByIds(ids))
-  const primaryResults = parseWikidataIds(primaryResponse)
+  // 1. Match IMDb/TMDB IDs to QIDs. No provider-property fan-out here.
+  const lookupResponse = await client.query<Binding>(findManyByIds(ids))
+  const primaryResults = parseWikidataIds(lookupResponse)
   if (!primaryResults.length) return []
 
-  const relatedResponse = await client.query<Binding>(buildRelatedQuery(primaryResults.map(result => result.wikidata)))
+  const primaryIds = primaryResults.map(result => result.wikidata)
+
+  // 2. Fetch provider identifiers only for the small set of primary QIDs.
+  const primaryIdentifierResponse = await client.query<Binding>(
+    buildEntityIdentifiersQuery(primaryIds),
+  )
+  const withPrimaryIdentifiers = mergeRelatedIdentifiers(
+    primaryResults,
+    [],
+    primaryIdentifierResponse.results.bindings,
+  )
+
+  // 3. Follow only the direct "part of series" relationship. P361/P527 were
+  //    too broad and could expand one title into hundreds of unrelated items.
+  const relatedResponse = await client.query<Binding>(buildRelatedQuery(primaryIds))
   const relatedRows = relatedResponse.results.bindings
   const relatedIds = [...new Set(relatedRows
     .map(row => getQID(getValue(row, 'relatedEntity')))
     .filter((id): id is string => Boolean(id)))]
+    .filter(id => !primaryIds.includes(id))
 
-  if (!relatedIds.length) return mergeRelatedIdentifiers(primaryResults, relatedRows, [])
+  if (!relatedIds.length) return mergeRelatedIdentifiers(withPrimaryIdentifiers, relatedRows, [])
 
-  const identifierResponse = await client.query<Binding>(buildEntityIdentifiersQuery(relatedIds))
-  return mergeRelatedIdentifiers(primaryResults, relatedRows, identifierResponse.results.bindings)
+  // 4. Query related anime identifiers in small batches, never scalar movie/TV IDs.
+  const relatedIdentifierRows: Binding[] = []
+  for (const batch of chunks(relatedIds, IDENTIFIER_BATCH_SIZE)) {
+    const response = await client.query<Binding>(
+      buildEntityIdentifiersQuery(batch, ANIME_PROPERTY_IDS),
+    )
+    relatedIdentifierRows.push(...response.results.bindings)
+  }
+
+  return mergeRelatedIdentifiers(withPrimaryIdentifiers, relatedRows, relatedIdentifierRows)
 }
 
 export const findManyByTMDB = (ids: readonly { readonly id: string | number; readonly type: TMDBType }[]): string =>
