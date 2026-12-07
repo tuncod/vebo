@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { findManyByIds, parseWikidataIds } from './index'
+import { findManyByIds, parseWikidataIds, resolveMany } from './index'
 import type { SparqlBinding, SparqlResponse } from '../client'
 
 const binding = (value: string, type: SparqlBinding['type'] = 'literal'): SparqlBinding => ({ value, type })
@@ -75,6 +75,61 @@ describe('parseWikidataIds', () => {
     assert.equal(media.apple, 'apple-id')
     assert.equal('tmdbMovie' in media, false)
     assert.equal('tmdbTV' in media, false)
+  })
+
+  it('keeps anime provider identifiers as deduplicated arrays', () => {
+    const response = {
+      head: { vars: ['matchedEntity', 'property', 'identifier'] },
+      results: { bindings: [
+        row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '123' }),
+        row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '456' }),
+        row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '123' }),
+        row({ matchedEntity: qid('Q500'), property: property('P4087'), identifier: '789' }),
+      ] },
+    } as SparqlResponse<Record<string, SparqlBinding>>
+
+    const [media] = parseWikidataIds(response)
+    assert.deepEqual(media?.mal, ['123', '456'])
+    assert.equal(media?.malManga, '789')
+  })
+
+  it('merges anime IDs from related entities without merging their scalar IDs', async () => {
+    const responses = [
+      {
+        head: { vars: ['matchedEntity', 'lookupType', 'property', 'identifier'] },
+        results: { bindings: [
+          row({ matchedEntity: qid('Q100'), lookupType: 'tv', property: property('P4983'), identifier: '65676' }),
+          row({ matchedEntity: qid('Q100'), lookupType: 'tv', property: property('P9586'), identifier: 'apple-primary' }),
+        ] },
+      },
+      {
+        head: { vars: ['primaryEntity', 'relatedEntity'] },
+        results: { bindings: [
+          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q101') }),
+          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q102') }),
+        ] },
+      },
+      {
+        head: { vars: ['entity', 'property', 'identifier'] },
+        results: { bindings: [
+          row({ entity: qid('Q101'), property: property('P4086'), identifier: 'mal-1' }),
+          row({ entity: qid('Q102'), property: property('P4086'), identifier: 'mal-2' }),
+          row({ entity: qid('Q102'), property: property('P8729'), identifier: 'anilist-2' }),
+          row({ entity: qid('Q101'), property: property('P9586'), identifier: 'apple-related' }),
+          row({ entity: qid('Q102'), property: property('P4983'), identifier: 'other-tv-id' }),
+        ] },
+      },
+    ]
+    const client = {
+      query: async () => responses.shift(),
+    } as unknown as import('../client').WikiBase
+
+    const [media] = await resolveMany(client, [{ provider: 'tmdb', id: 65676, type: 'tv' }])
+    assert.deepEqual(media?.mal, ['mal-1', 'mal-2'])
+    assert.deepEqual(media?.anilist, ['anilist-2'])
+    assert.equal(media?.tmdb, '65676')
+    assert.equal(media?.apple, 'apple-primary')
+    assert.deepEqual(media?.relatedWikidata, ['Q101', 'Q102'])
   })
 
   it('does not invent a type for an entity without a movie or TV identifier', () => {
