@@ -198,13 +198,20 @@ const createEmptyResult = (wikidata: string, type: TMDBType | null): WikidataIds
 export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds[] => {
   const results = new Map<string, WikidataIds>()
 
-  for (const binding of response.results.bindings) {
+  const bindings = [...response.results.bindings].sort((a, b) =>
+    Number(getValue(a, 'relation') === 'related') - Number(getValue(b, 'relation') === 'related'),
+  )
+
+  for (const binding of bindings) {
     const primaryId = getQID(getValue(binding, 'matchedEntity'))
     const entityId = getQID(getValue(binding, 'entity'))
     if (!primaryId || !entityId) continue
 
     const isRelated = getValue(binding, 'relation') === 'related'
+    const movieTmdb = getValue(binding, 'tmdbMovie')
+    const tvTmdb = getValue(binding, 'tmdbTV')
     const type = getType(getValue(binding, 'lookupType'))
+      ?? (movieTmdb && !tvTmdb ? 'movie' : tvTmdb && !movieTmdb ? 'tv' : null)
     const current = results.get(primaryId) ?? createEmptyResult(primaryId, type)
     const next = { ...current }
 
