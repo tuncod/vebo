@@ -31,14 +31,7 @@ describe('findManyByIds', () => {
     ])
     assert.match(query, /wdt:P4947 \?lookupTmdb/)
     assert.match(query, /wdt:P4983 \?lookupTmdb/)
-    assert.match(query, /wdt:P8013/)
-    assert.match(query, /wdt:P12492/)
-    assert.match(query, /wdt:P4086/)
-    assert.match(query, /wdt:P11495/)
-    assert.match(query, /wdt:P4087/)
-    assert.match(query, /wdt:P5646/)
-    assert.match(query, /wdt:P11349/)
-    assert.match(query, /wdt:P1985/)
+    assert.doesNotMatch(query, /wdt:P8013|wdt:P12492|wdt:P4086|wdt:P11495|wdt:P4087|wdt:P5646|wdt:P11349|wdt:P1985/)
   })
 
   it('rejects malformed identifiers and empty input', () => {
@@ -81,6 +74,7 @@ describe('parseWikidataIds', () => {
       head: { vars: ['matchedEntity', 'property', 'identifier'] },
       results: { bindings: [
         row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '123' }),
+        row({ matchedEntity: qid('Q500'), property: property('P11495'), identifier: 'kitsu-1' }),
         row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '456' }),
         row({ matchedEntity: qid('Q500'), property: property('P4086'), identifier: '123' }),
         row({ matchedEntity: qid('Q500'), property: property('P4087'), identifier: '789' }),
@@ -90,6 +84,7 @@ describe('parseWikidataIds', () => {
     const [media] = parseWikidataIds(response)
     assert.deepEqual(media?.mal, ['123', '456'])
     assert.equal(media?.malManga, '789')
+    assert.deepEqual(media?.kitsu, ['kitsu-1'])
   })
 
   it('merges anime IDs from related entities without merging their scalar IDs', async () => {
@@ -108,18 +103,11 @@ describe('parseWikidataIds', () => {
         ] },
       },
       {
-        head: { vars: ['primaryEntity', 'relatedEntity'] },
+        head: { vars: ['primaryEntity', 'relatedEntity', 'property', 'identifier'] },
         results: { bindings: [
-          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q101') }),
-          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q102') }),
-        ] },
-      },
-      {
-        head: { vars: ['entity', 'property', 'identifier'] },
-        results: { bindings: [
-          row({ entity: qid('Q101'), property: property('P4086'), identifier: 'mal-1' }),
-          row({ entity: qid('Q102'), property: property('P4086'), identifier: 'mal-2' }),
-          row({ entity: qid('Q102'), property: property('P8729'), identifier: 'anilist-2' }),
+          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q101'), property: property('P4086'), identifier: 'mal-1' }),
+          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q102'), property: property('P4086'), identifier: 'mal-2' }),
+          row({ primaryEntity: qid('Q100'), relatedEntity: qid('Q102'), property: property('P8729'), identifier: 'anilist-2' }),
         ] },
       },
     ]
