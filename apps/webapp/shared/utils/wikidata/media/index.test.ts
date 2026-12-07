@@ -18,11 +18,9 @@ describe('findManyByIds', () => {
     const query = findManyByIds([{ provider: 'imdb', id: ' TT0137523 ' }])
     assert.match(query, /VALUES \?imdb\s*\{\s*"tt0137523"/)
     assert.match(query, /\?matchedEntity wdt:P345 \?imdb/)
-    assert.match(query, /\?matchedEntity \?property \?identifier/)
-    assert.match(query, /wdt:P4947/)
-    assert.match(query, /wdt:P4983/)
-    assert.match(query, /wdt:P9586/)
-    assert.match(query, /wdt:P9751/)
+    assert.match(query, /SELECT DISTINCT \?matchedEntity \?lookupType/)
+    assert.doesNotMatch(query, /\?matchedEntity \?property \?identifier/)
+    assert.doesNotMatch(query, /wdt:P9586|wdt:P9751/)
     assert.doesNotMatch(query, /OPTIONAL/)
   })
 
@@ -36,6 +34,7 @@ describe('findManyByIds', () => {
     assert.match(query, /wdt:P8013/)
     assert.match(query, /wdt:P12492/)
     assert.match(query, /wdt:P4086/)
+    assert.match(query, /wdt:P11495/)
     assert.match(query, /wdt:P4087/)
     assert.match(query, /wdt:P5646/)
     assert.match(query, /wdt:P11349/)
@@ -96,10 +95,16 @@ describe('parseWikidataIds', () => {
   it('merges anime IDs from related entities without merging their scalar IDs', async () => {
     const responses = [
       {
-        head: { vars: ['matchedEntity', 'lookupType', 'property', 'identifier'] },
+        head: { vars: ['matchedEntity', 'lookupType'] },
         results: { bindings: [
-          row({ matchedEntity: qid('Q100'), lookupType: 'tv', property: property('P4983'), identifier: '65676' }),
-          row({ matchedEntity: qid('Q100'), lookupType: 'tv', property: property('P9586'), identifier: 'apple-primary' }),
+          row({ matchedEntity: qid('Q100'), lookupType: 'tv' }),
+        ] },
+      },
+      {
+        head: { vars: ['entity', 'property', 'identifier'] },
+        results: { bindings: [
+          row({ entity: qid('Q100'), property: property('P4983'), identifier: '65676' }),
+          row({ entity: qid('Q100'), property: property('P9586'), identifier: 'apple-primary' }),
         ] },
       },
       {
@@ -115,8 +120,6 @@ describe('parseWikidataIds', () => {
           row({ entity: qid('Q101'), property: property('P4086'), identifier: 'mal-1' }),
           row({ entity: qid('Q102'), property: property('P4086'), identifier: 'mal-2' }),
           row({ entity: qid('Q102'), property: property('P8729'), identifier: 'anilist-2' }),
-          row({ entity: qid('Q101'), property: property('P9586'), identifier: 'apple-related' }),
-          row({ entity: qid('Q102'), property: property('P4983'), identifier: 'other-tv-id' }),
         ] },
       },
     ]
