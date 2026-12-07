@@ -169,7 +169,7 @@ const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
 const getQID = (uri: string | null): string | null => uri?.match(/(?:entity\/|entity\/)(Q\d+)$/)?.[1] ?? null
-const getPropertyId = (uri: string | null): string | null => uri?.match(/property\/(P\d+)$/)?.[1] ?? null
+const getPropertyId = (uri: string | null): string | null => uri?.match(/prop\/direct\/(P\d+)$/)?.[1] ?? null
 
 const createEmptyResult = (wikidata: string, type: TMDBType | null = null): WikidataIds => ({
   wikidata,
