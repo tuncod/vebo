@@ -1,21 +1,19 @@
-import { resolveMany, type LookupId, type WikidataIds } from '#shared/utils/wikidata/media'
-import type { WikiBase as LegacyWikiBase } from '#shared/utils/wikidata/client'
-import { WikibaseClient, type WikibaseClientOptions } from './wikibase/client'
+import { WikibaseClient, type WikibaseClientOptions } from './client'
+import { defineProvider } from '../define-provider'
 
 export type WikibaseProviderOptions = WikibaseClientOptions
 
+/** Shared Wikibase connection used by all ReelCross domains. */
 export class WikibaseProvider {
   readonly client: WikibaseClient
 
   constructor(options: WikibaseProviderOptions) {
     this.client = new WikibaseClient(options)
   }
-
-  resolveMany(ids: readonly LookupId[]): Promise<WikidataIds[]> {
-    // The existing resolver accepts the legacy client class nominally because
-    // it has private fields. The public transport contract is identical.
-    return resolveMany(this.client as unknown as LegacyWikiBase, ids)
-  }
 }
 
-export type { LookupId, WikidataIds, WikibaseProviderOptions }
+export const provider = defineProvider(
+  (options: WikibaseProviderOptions) => new WikibaseProvider(options),
+)
+
+export type { WikibaseClientOptions }

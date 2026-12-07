@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import { ReelCross } from '#shared/reelcross/reelcross'
-import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/wikibase'
+import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/titles'
 import { WIKIDATA_INSTANCE, WIKIDATA_SPARQL_ENDPOINT, WIKIDATA_SPARQL_USERAGENT } from '#shared/constants'
 
 const route = useRoute()
@@ -13,7 +13,7 @@ const reelcross = new ReelCross({
     userAgent: WIKIDATA_SPARQL_USERAGENT,
   },
 })
-const wikibase = await reelcross.wikibase
+const wikibase = reelcross.titles.wikibase
 const tmdb = useTMDB()
 const routeType = String(route.params.type ?? '')
 const provider = ref<'imdb' | 'tmdb'>(routeType === 'imdb' ? 'imdb' : 'tmdb')
