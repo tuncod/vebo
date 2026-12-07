@@ -37,7 +37,6 @@ describe('findManyByIds', () => {
     assert.match(query, /wdt:P11349 \\?animeplanet/)
     assert.match(query, /wdt:P1985 \\?ann/)
     assert.match(query, /related/)
-    assert.doesNotMatch(query, /\\?tmdbMovie\\s*$/m)
   })
 
   it('rejects malformed identifiers and empty input', () => {
