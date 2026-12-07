@@ -16,9 +16,9 @@ const property = (id: string) => `http://www.wikidata.org/prop/direct/${id}`
 describe('findManyByIds', () => {
   it('normalizes IMDb IDs and retrieves direct identifiers as property/value rows', () => {
     const query = findManyByIds([{ provider: 'imdb', id: ' TT0137523 ' }])
-    assert.match(query, /VALUES \\?imdb\\s*\\{\\s*"tt0137523"/)
-    assert.match(query, /\\?matchedEntity wdt:P345 \\?imdb/)
-    assert.match(query, /\\?matchedEntity \\?property \\?identifier/)
+    assert.match(query, /VALUES \?imdb\s*\{\s*"tt0137523"/)
+    assert.match(query, /\?matchedEntity wdt:P345 \?imdb/)
+    assert.match(query, /\?matchedEntity \?property \?identifier/)
     assert.match(query, /wdt:P4947/)
     assert.match(query, /wdt:P4983/)
     assert.match(query, /wdt:P9586/)
@@ -31,8 +31,8 @@ describe('findManyByIds', () => {
       { provider: 'tmdb', id: '0550', type: 'movie' },
       { provider: 'tmdb', id: 1399, type: 'tv' },
     ])
-    assert.match(query, /wdt:P4947 \\?lookupTmdb/)
-    assert.match(query, /wdt:P4983 \\?lookupTmdb/)
+    assert.match(query, /wdt:P4947 \?lookupTmdb/)
+    assert.match(query, /wdt:P4983 \?lookupTmdb/)
     assert.match(query, /wdt:P8013/)
     assert.match(query, /wdt:P12492/)
     assert.match(query, /wdt:P4086/)
