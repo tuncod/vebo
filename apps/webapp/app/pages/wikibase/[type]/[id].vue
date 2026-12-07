@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
-import { WikiBase, resolveMany } from '#shared/utils/wikidata'
-import type { WikidataIds } from '#shared/utils/wikidata'
+import { ReelCross } from '#shared/reelcross/reelcross'
+import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/wikibase'
 import { WIKIDATA_INSTANCE, WIKIDATA_SPARQL_ENDPOINT, WIKIDATA_SPARQL_USERAGENT } from '#shared/constants'
 
-const wikibase = new WikiBase({
-  instance: WIKIDATA_INSTANCE,
-  sparqlEndpoint: WIKIDATA_SPARQL_ENDPOINT,
-  userAgent: WIKIDATA_SPARQL_USERAGENT,
+const route = useRoute()
+const router = useRouter()
+const reelcross = new ReelCross({
+  wikibase: {
+    instance: WIKIDATA_INSTANCE,
+    sparqlEndpoint: WIKIDATA_SPARQL_ENDPOINT,
+    userAgent: WIKIDATA_SPARQL_USERAGENT,
+  },
 })
+const wikibase = await reelcross.wikibase
 const tmdb = useTMDB()
-const provider = ref<'imdb' | 'tmdb'>('imdb')
-const type = ref<'movie' | 'tv'>('movie')
-const id = ref('tt0137523')
+const routeType = String(route.params.type ?? '')
+const provider = ref<'imdb' | 'tmdb'>(routeType === 'imdb' ? 'imdb' : 'tmdb')
+const type = ref<'movie' | 'tv'>(routeType === 'shows' ? 'tv' : 'movie')
+const id = ref(String(route.params.id ?? 'tt0137523'))
 const pending = ref(false)
 const detailsPending = ref(false)
 const error = ref<string | null>(null)
@@ -37,6 +43,7 @@ onMounted(() => {
   motionQuery.addEventListener?.('change', updateMotion)
   window.addEventListener('scroll', updateScroll, { passive: true })
   updateScroll()
+  void lookup()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', updateScroll)
@@ -68,11 +75,15 @@ const lookup = async () => {
   results.value = []
   selectedIndex.value = 0
   tmdbDetails.value = null
+  const lookupId = id.value.trim()
+  const routeSegment = provider.value === 'imdb' ? 'imdb' : type.value === 'movie' ? 'movies' : 'shows'
+  const targetPath = '/wikibase/' + routeSegment + '/' + encodeURIComponent(lookupId)
   try {
-    const input = provider.value === 'imdb'
-      ? { provider: 'imdb' as const, id: id.value.trim() }
-      : { provider: 'tmdb' as const, id: id.value.trim(), type: type.value }
-    const matches = await resolveMany(wikibase, [input])
+    if (route.path !== targetPath) await router.replace(targetPath)
+    const input: LookupId = provider.value === 'imdb'
+      ? { provider: 'imdb', id: lookupId }
+      : { provider: 'tmdb', id: lookupId, type: type.value }
+    const matches = await wikibase.resolveMany([input])
     if (!matches.length) throw new Error('No Wikidata match found.')
     results.value = matches
     await loadTMDBDetails()
@@ -85,6 +96,18 @@ const lookup = async () => {
   }
 }
 
+watch(
+  () => [route.params.type, route.params.id] as const,
+  ([nextType, nextId]) => {
+    const nextTypeValue = String(nextType ?? '')
+    const nextIdValue = String(nextId ?? '')
+    if (!nextIdValue || (nextIdValue === id.value && nextTypeValue === (provider.value === 'imdb' ? 'imdb' : type.value === 'movie' ? 'movies' : 'shows'))) return
+    provider.value = nextTypeValue === 'imdb' ? 'imdb' : 'tmdb'
+    type.value = nextTypeValue === 'shows' ? 'tv' : 'movie'
+    id.value = nextIdValue
+    void lookup()
+  },
+)
 const selectResult = async (index: number) => {
   selectedIndex.value = index
   error.value = null
