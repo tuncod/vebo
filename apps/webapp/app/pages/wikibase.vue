@@ -89,7 +89,7 @@ const providerIds = computed(() => {
   if (!result.value) return []
 
   return Object.entries(result.value)
-    .filter(([key]) => !['wikidata', 'type', 'matchedWikidata', 'relatedTo'].includes(key))
+    .filter(([key]) => !['wikidata', 'type', 'relatedWikidata'].includes(key))
     .map(([provider, value]) => ({ provider, value }))
 })
 
@@ -275,16 +275,12 @@ const tmdbBackdrop = computed(() => {
                   <p class="mt-1 font-mono text-sm font-semibold">{{ result.wikidata }}</p>
                 </div>
                 <div>
-                  <p class="text-xs font-medium text-muted-foreground">Matched from</p>
-                  <p class="mt-1 font-mono text-sm font-semibold">{{ result.matchedWikidata || result.wikidata }}</p>
-                </div>
-                <div v-if="result.relatedTo">
-                  <p class="text-xs font-medium text-muted-foreground">Related to</p>
-                  <p class="mt-1 font-mono text-sm font-semibold">{{ result.relatedTo }}</p>
+                  <p class="text-xs font-medium text-muted-foreground">Related Wikidata entities</p>
+                  <p class="mt-1 text-sm font-semibold">{{ result.relatedWikidata.length ? result.relatedWikidata.join(', ') : 'None found' }}</p>
                 </div>
                 <div>
-                  <p class="text-xs font-medium text-muted-foreground">TMDB movie / TV</p>
-                  <p class="mt-1 text-sm font-semibold">{{ result.tmdbMovie ?? '—' }} <span class="text-muted-foreground">/</span> {{ result.tmdbTV ?? '—' }}</p>
+                  <p class="text-xs font-medium text-muted-foreground">TMDB ID</p>
+                  <p class="mt-1 font-mono text-sm font-semibold">{{ result.tmdb ?? '—' }}</p>
                 </div>
               </div>
               <p v-if="tmdbOverview" class="border-t border-border px-5 py-4 text-sm leading-6 text-muted-foreground sm:px-6">{{ tmdbOverview }}</p>
