@@ -180,8 +180,8 @@ const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
 ].join('\n')
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
-const getQID = (uri: string | null): string | null => uri?.match(/entity\\/(Q\\d+)$/)?.[1] ?? null
-const getPropertyId = (uri: string | null): string | null => uri?.match(/prop\\/direct\\/(P\\d+)$/)?.[1] ?? null
+const getQID = (uri: string | null): string | null => uri?.match(/entity\/(Q\d+)$/)?.[1] ?? null
+const getPropertyId = (uri: string | null): string | null => uri?.match(/prop\/direct\/(P\d+)$/)?.[1] ?? null
 
 const createEmptyResult = (wikidata: string, type: TMDBType | null = null): WikidataIds => ({
   wikidata,
@@ -306,3 +306,27 @@ const mergeRelatedIdentifiers = (
   return [...byPrimary.values()]
 }
 
+
+/**
+ * Resolve primary entities first, then make two bounded queries to discover
+ * related QIDs and collect their anime-provider identifiers.
+ */
+export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): Promise<WikidataIds[]> => {
+  const primaryResponse = await client.query<Binding>(findManyByIds(ids))
+  const primaryResults = parseWikidataIds(primaryResponse)
+  if (!primaryResults.length) return []
+
+  const relatedResponse = await client.query<Binding>(buildRelatedQuery(primaryResults.map(result => result.wikidata)))
+  const relatedRows = relatedResponse.results.bindings
+  const relatedIds = [...new Set(relatedRows
+    .map(row => getQID(getValue(row, 'relatedEntity')))
+    .filter((id): id is string => Boolean(id)))]
+
+  if (!relatedIds.length) return mergeRelatedIdentifiers(primaryResults, relatedRows, [])
+
+  const identifierResponse = await client.query<Binding>(buildEntityIdentifiersQuery(relatedIds))
+  return mergeRelatedIdentifiers(primaryResults, relatedRows, identifierResponse.results.bindings)
+}
+
+export const findManyByTMDB = (ids: readonly { readonly id: string | number; readonly type: TMDBType }[]): string =>
+  findManyByIds(ids.map(item => ({ provider: 'tmdb', ...item })))
