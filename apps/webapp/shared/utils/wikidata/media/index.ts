@@ -275,6 +275,26 @@ export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds
   return [...results.values()]
 }
 
+const mergePrimaryIdentifiers = (
+  results: WikidataIds[],
+  identifierRows: readonly Binding[],
+): WikidataIds[] => {
+  const byEntity = new Map(results.map(result => [result.wikidata, result]))
+
+  for (const row of identifierRows) {
+    const entityId = getQID(getValue(row, 'entity'))
+    const result = entityId ? byEntity.get(entityId) : null
+    if (!entityId || !result) continue
+    byEntity.set(entityId, addIdentifier(
+      result,
+      getPropertyId(getValue(row, 'property')),
+      getValue(row, 'identifier'),
+    ))
+  }
+
+  return [...byEntity.values()]
+}
+
 const mergeRelatedIdentifiers = (
   results: WikidataIds[],
   relatedRows: readonly Binding[],
@@ -333,9 +353,8 @@ export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): P
   const primaryIdentifierResponse = await client.query<Binding>(
     buildEntityIdentifiersQuery(primaryIds),
   )
-  const withPrimaryIdentifiers = mergeRelatedIdentifiers(
+  const withPrimaryIdentifiers = mergePrimaryIdentifiers(
     primaryResults,
-    [],
     primaryIdentifierResponse.results.bindings,
   )
 
