@@ -39,33 +39,37 @@ export interface WikidataIds {
 type Binding = Record<string, SparqlBinding>
 type ProviderField = Exclude<keyof WikidataIds, 'wikidata' | 'relatedWikidata' | 'type'>
 
-const PROVIDERS = {
-  imdb: 'P345',
-  elcinema: 'P3136',
-  netflix: 'P1874',
-  rt: 'P1258',
-  metacritic: 'P1712',
-  letterboxd: 'P6127',
-  plex: 'P11460',
-  traktSlug: 'P8013',
-  traktId: 'P12492',
-  mdl: 'P3868',
-  mal: 'P4086',
-  malManga: 'P4087',
-  ann: 'P1985',
-  anilist: 'P8729',
-  kitsu: 'P7434',
-  notifymoe: 'P12427',
-  animeplanet: 'P11349',
-  anidb: 'P5646',
-  tvmaze: 'P5032',
-  tvdb: 'P2603',
-  fanart: 'P4803',
-  subreddit: 'P3984',
-} as const satisfies Record<string, string>
+const PROPERTY_FIELDS = {
+  P345: 'imdb',
+  P3136: 'elcinema',
+  P1874: 'netflix',
+  P9586: 'apple',
+  P9751: 'apple',
+  P1258: 'rt',
+  P1712: 'metacritic',
+  P6127: 'letterboxd',
+  P11460: 'plex',
+  P4947: 'tmdb',
+  P4983: 'tmdb',
+  P8013: 'traktSlug',
+  P12492: 'traktId',
+  P3868: 'mdl',
+  P4086: 'mal',
+  P4087: 'malManga',
+  P1985: 'ann',
+  P8729: 'anilist',
+  P7434: 'kitsu',
+  P12427: 'notifymoe',
+  P11349: 'animeplanet',
+  P5646: 'anidb',
+  P5032: 'tvmaze',
+  P2603: 'tvdb',
+  P4803: 'fanart',
+  P3984: 'subreddit',
+} as const satisfies Record<string, ProviderField>
 
-const PROVIDER_FIELDS = Object.keys(PROVIDERS) as ProviderField[]
-const RELATED_ENTITY_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361)'
+const PROPERTY_IDS = Object.keys(PROPERTY_FIELDS)
+const RELATED_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361|wdt:P527|^wdt:P527)'
 
 const normalizeTMDBId = (id: string | number): string => {
   const value = String(id).trim()
@@ -90,19 +94,17 @@ const getLookupKey = (lookup: LookupId): string => lookup.provider === 'tmdb'
   : 'imdb:' + lookup.id
 
 const values = (ids: readonly string[]): string => ids.map(id => '      "' + id + '"').join('\n')
+const entityValues = (ids: readonly string[]): string => ids.map(id => '      wd:' + id).join('\n')
 
-const buildTMDBBranch = (ids: readonly string[], type: TMDBType): string => {
-  const property = type === 'movie' ? 'P4947' : 'P4983'
-  return [
-    '  {',
-    '    VALUES ?lookupTmdb {',
-    values(ids),
-    '    }',
-    '    ?matchedEntity wdt:' + property + ' ?lookupTmdb.',
-    '    BIND("' + type + '" AS ?lookupType)',
-    '  }',
-  ].join('\n')
-}
+const buildTMDBBranch = (ids: readonly string[], type: TMDBType): string => [
+  '  {',
+  '    VALUES ?lookupTmdb {',
+  values(ids),
+  '    }',
+  '    ?matchedEntity wdt:' + (type === 'movie' ? 'P4947' : 'P4983') + ' ?lookupTmdb.',
+  '    BIND("' + type + '" AS ?lookupType)',
+  '  }',
+].join('\n')
 
 const buildIMDbBranch = (ids: readonly string[]): string => [
   '  {',
@@ -113,7 +115,9 @@ const buildIMDbBranch = (ids: readonly string[]): string => [
   '  }',
 ].join('\n')
 
-/** Resolve a primary entity and fold provider IDs from related entities into it. */
+const propertyValues = PROPERTY_IDS.map(id => '    wdt:' + id).join('\n')
+
+/** Builds the fast, direct-entity lookup. Related entities are fetched separately. */
 export const findManyByIds = (input: readonly LookupId[]): string => {
   const lookups = [...new Map(input.map(normalizeLookup).map(item => [getLookupKey(item), item])).values()]
   if (!lookups.length) throw new RangeError('At least one lookup ID is required')
@@ -127,46 +131,47 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
   if (tvIds.length) branches.push(buildTMDBBranch(tvIds, 'tv'))
   if (imdbIds.length) branches.push(buildIMDbBranch(imdbIds))
 
-  const providerFields = Object.entries(PROVIDERS)
-    .map(([name, property]) => '  OPTIONAL { ?entity wdt:' + property + ' ?' + name + '. }')
-    .join('\n')
-
   return [
-    'SELECT DISTINCT',
-    '  ?matchedEntity',
-    '  ?entity',
-    '  ?relation',
-    '  ?lookupType',
-    '  ?tmdb',
-    '  ?tmdbMovie',
-    '  ?tmdbTV',
-    '  ?apple',
-    ...PROVIDER_FIELDS.map(name => '  ?' + name),
+    'SELECT DISTINCT ?matchedEntity ?lookupType ?property ?identifier',
     'WHERE {',
     '  { ' + branches.join('\nUNION\n') + ' }',
-    '  {',
-    '    BIND(?matchedEntity AS ?entity)',
-    '    BIND("match" AS ?relation)',
+    '  ?matchedEntity ?property ?identifier.',
+    '  VALUES ?property {',
+    propertyValues,
     '  }',
-    '  UNION',
-    '  {',
-    '    ?entity ' + RELATED_ENTITY_PATH + ' ?matchedEntity.',
-    '    BIND("related" AS ?relation)',
-    '  }',
-    '  OPTIONAL { ?entity wdt:P4947 ?tmdbMovie. }',
-    '  OPTIONAL { ?entity wdt:P4983 ?tmdbTV. }',
-    '  OPTIONAL { ?entity (wdt:P9586|wdt:P9751) ?apple. }',
-    '  BIND(IF(BOUND(?lookupType) && ?lookupType = "movie", COALESCE(?tmdbMovie, ?tmdbTV), IF(BOUND(?lookupType) && ?lookupType = "tv", COALESCE(?tmdbTV, ?tmdbMovie), COALESCE(?tmdbMovie, ?tmdbTV))) AS ?tmdb)',
-    providerFields,
     '}',
   ].join('\n')
 }
 
-const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
-const getQID = (uri: string | null): string | null => uri?.match(/\/entity\/(Q\d+)$/)?.[1] ?? null
-const getType = (value: string | null): TMDBType | null => value === 'movie' || value === 'tv' ? value : null
+const buildRelatedQuery = (primaryIds: readonly string[]): string => [
+  'SELECT DISTINCT ?primaryEntity ?relatedEntity',
+  'WHERE {',
+  '  VALUES ?primaryEntity {',
+  entityValues(primaryIds),
+  '  }',
+  '  ?relatedEntity ' + RELATED_PATH + ' ?primaryEntity.',
+  '  FILTER(?relatedEntity != ?primaryEntity)',
+  '}',
+].join('\n')
 
-const createEmptyResult = (wikidata: string, type: TMDBType | null): WikidataIds => ({
+const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
+  'SELECT DISTINCT ?entity ?property ?identifier',
+  'WHERE {',
+  '  VALUES ?entity {',
+  entityValues(entityIds),
+  '  }',
+  '  ?entity ?property ?identifier.',
+  '  VALUES ?property {',
+  propertyValues,
+  '  }',
+  '}',
+].join('\n')
+
+const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
+const getQID = (uri: string | null): string | null => uri?.match(/(?:entity\/|entity\/)(Q\d+)$/)?.[1] ?? null
+const getPropertyId = (uri: string | null): string | null => uri?.match(/property\/(P\d+)$/)?.[1] ?? null
+
+const createEmptyResult = (wikidata: string, type: TMDBType | null = null): WikidataIds => ({
   wikidata,
   relatedWikidata: [],
   type,
@@ -196,56 +201,92 @@ const createEmptyResult = (wikidata: string, type: TMDBType | null): WikidataIds
   subreddit: null,
 })
 
-/** Merge duplicate SPARQL rows without allowing related entities to override primary IDs. */
+const addIdentifier = (result: WikidataIds, property: string | null, value: string | null): WikidataIds => {
+  if (!property || !value || !(property in PROPERTY_FIELDS)) return result
+  const field = PROPERTY_FIELDS[property as keyof typeof PROPERTY_FIELDS]
+  if (result[field]) return result
+  return { ...result, [field]: value }
+}
+
+/** Parse direct-entity identifier rows into one result per matched Wikidata entity. */
 export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds[] => {
   const results = new Map<string, WikidataIds>()
 
-  const bindings = [...response.results.bindings].sort((a, b) =>
-    Number(getValue(a, 'relation') === 'related') - Number(getValue(b, 'relation') === 'related'),
-  )
+  for (const binding of response.results.bindings) {
+    const wikidata = getQID(getValue(binding, 'matchedEntity'))
+    if (!wikidata) continue
 
-  for (const binding of bindings) {
-    const primaryId = getQID(getValue(binding, 'matchedEntity'))
-    const entityId = getQID(getValue(binding, 'entity'))
-    if (!primaryId || !entityId) continue
+    const lookupType = getValue(binding, 'lookupType')
+    const type = lookupType === 'movie' || lookupType === 'tv' ? lookupType : null
+    let result = results.get(wikidata) ?? createEmptyResult(wikidata, type)
+    if (!result.type && type) result = { ...result, type }
+    result = addIdentifier(result, getPropertyId(getValue(binding, 'property')), getValue(binding, 'identifier'))
 
-    const isRelated = getValue(binding, 'relation') === 'related'
-    const movieTmdb = getValue(binding, 'tmdbMovie')
-    const tvTmdb = getValue(binding, 'tmdbTV')
-    const type = getType(getValue(binding, 'lookupType'))
-      ?? (movieTmdb && !tvTmdb ? 'movie' : tvTmdb && !movieTmdb ? 'tv' : null)
-    const current = results.get(primaryId) ?? createEmptyResult(primaryId, type)
-    const next = { ...current }
-
-    if (isRelated && entityId !== primaryId && !current.relatedWikidata.includes(entityId)) {
-      Object.assign(next, { relatedWikidata: [...current.relatedWikidata, entityId] })
+    if (!result.type) {
+      const entityType = getPropertyId(getValue(binding, 'property'))
+      if (entityType === 'P4947') result = { ...result, type: 'movie' }
+      if (entityType === 'P4983') result = { ...result, type: 'tv' }
     }
 
-    if (!isRelated && !next.type && type) Object.assign(next, { type })
-
-    const tmdb = getValue(binding, 'tmdb') ?? getValue(binding, 'tmdbMovie') ?? getValue(binding, 'tmdbTV')
-    const apple = getValue(binding, 'apple')
-    const candidates: Partial<Record<ProviderField | 'tmdb' | 'apple', string | null>> = {
-      tmdb,
-      apple,
-      ...Object.fromEntries(PROVIDER_FIELDS.map(field => [field, getValue(binding, field)])),
-    }
-
-    for (const [field, value] of Object.entries(candidates)) {
-      if (value && !(next as unknown as Record<string, unknown>)[field]) {
-        Object.assign(next, { [field]: value })
-      }
-    }
-
-    results.set(primaryId, next)
+    results.set(wikidata, result)
   }
 
   return [...results.values()]
 }
 
+const mergeRelatedIdentifiers = (
+  results: WikidataIds[],
+  relatedRows: readonly Binding[],
+  identifierRows: readonly Binding[],
+): WikidataIds[] => {
+  const byPrimary = new Map(results.map(result => [result.wikidata, result]))
+
+  for (const row of relatedRows) {
+    const primaryId = getQID(getValue(row, 'primaryEntity'))
+    const relatedId = getQID(getValue(row, 'relatedEntity'))
+    const result = primaryId ? byPrimary.get(primaryId) : null
+    if (!result || !relatedId) continue
+    if (!result.relatedWikidata.includes(relatedId)) {
+      byPrimary.set(primaryId!, { ...result, relatedWikidata: [...result.relatedWikidata, relatedId] })
+    }
+  }
+
+  const relatedToPrimary = new Map<string, string>()
+  for (const row of relatedRows) {
+    const primaryId = getQID(getValue(row, 'primaryEntity'))
+    const relatedId = getQID(getValue(row, 'relatedEntity'))
+    if (primaryId && relatedId && byPrimary.has(primaryId)) relatedToPrimary.set(relatedId, primaryId)
+  }
+
+  for (const row of identifierRows) {
+    const relatedId = getQID(getValue(row, 'entity'))
+    const primaryId = relatedId ? relatedToPrimary.get(relatedId) : null
+    const result = primaryId ? byPrimary.get(primaryId) : null
+    if (!primaryId || !result) continue
+    byPrimary.set(primaryId, addIdentifier(result, getPropertyId(getValue(row, 'property')), getValue(row, 'identifier')))
+  }
+
+  return [...byPrimary.values()]
+}
+
+/**
+ * Resolve primary entities first, then make two small, bounded queries to discover
+ * related QIDs and fetch their identifiers. Related values only fill empty fields.
+ */
 export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): Promise<WikidataIds[]> => {
-  const response = await client.query<Binding>(findManyByIds(ids))
-  return parseWikidataIds(response)
+  const primaryResponse = await client.query<Binding>(findManyByIds(ids))
+  const primaryResults = parseWikidataIds(primaryResponse)
+  if (!primaryResults.length) return []
+
+  const relatedResponse = await client.query<Binding>(buildRelatedQuery(primaryResults.map(result => result.wikidata)))
+  const relatedIds = [...new Set(relatedResponse.results.bindings
+    .map(row => getQID(getValue(row, 'relatedEntity')))
+    .filter((id): id is string => Boolean(id)))]
+
+  if (!relatedIds.length) return mergeRelatedIdentifiers(primaryResults, relatedResponse.results.bindings, [])
+
+  const identifierResponse = await client.query<Binding>(buildEntityIdentifiersQuery(relatedIds))
+  return mergeRelatedIdentifiers(primaryResults, relatedResponse.results.bindings, identifierResponse.results.bindings)
 }
 
 export const findManyByTMDB = (ids: readonly { readonly id: string | number; readonly type: TMDBType }[]): string =>
