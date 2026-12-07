@@ -88,6 +88,7 @@ describe('parseWikidataIds', () => {
   })
 
   it('merges anime IDs from related entities without merging their scalar IDs', async () => {
+    const queries: string[] = []
     const responses = [
       {
         head: { vars: ['matchedEntity', 'lookupType'] },
@@ -112,10 +113,18 @@ describe('parseWikidataIds', () => {
       },
     ]
     const client = {
-      query: async () => responses.shift(),
+      query: async (sparql: string) => {
+        queries.push(sparql)
+        return responses.shift()
+      },
     } as unknown as import('../client').WikiBase
 
     const [media] = await resolveMany(client, [{ provider: 'tmdb', id: 65676, type: 'tv' }])
+    const relatedQuery = queries[2] ?? ''
+    assert.match(relatedQuery, /\?relatedEntity wdt:P179 \?primaryEntity/)
+    assert.match(relatedQuery, /\?primaryEntity wdt:P527 \?relatedEntity/)
+    assert.doesNotMatch(relatedQuery, /\?primaryEntity wdt:P179 \?relatedEntity/)
+    assert.doesNotMatch(relatedQuery, /LIMIT 250/)
     assert.deepEqual(media?.mal, ['mal-1', 'mal-2'])
     assert.deepEqual(media?.anilist, ['anilist-2'])
     assert.equal(media?.tmdb, '65676')
