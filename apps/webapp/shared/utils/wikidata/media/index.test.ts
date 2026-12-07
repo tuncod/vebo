@@ -7,36 +7,39 @@ const binding = (value: string, type: SparqlBinding['type'] = 'literal'): Sparql
 const row = (values: Record<string, string>): Record<string, SparqlBinding> => Object.fromEntries(
   Object.entries(values).map(([key, value]) => [
     key,
-    binding(value, ['entity', 'matchedEntity'].includes(key) ? 'uri' : 'literal'),
+    binding(value, ['matchedEntity', 'entity'].includes(key) || key === 'property' ? 'uri' : 'literal'),
   ]),
 )
 const qid = (id: string) => `http://www.wikidata.org/entity/${id}`
+const property = (id: string) => `http://www.wikidata.org/prop/direct/${id}`
 
 describe('findManyByIds', () => {
-  it('normalizes IMDb IDs and resolves a unified set of provider identifiers', () => {
+  it('normalizes IMDb IDs and retrieves direct identifiers as property/value rows', () => {
     const query = findManyByIds([{ provider: 'imdb', id: ' TT0137523 ' }])
     assert.match(query, /VALUES \\?imdb\\s*\\{\\s*"tt0137523"/)
-    assert.match(query, /wdt:P345 \\?imdb/)
-    assert.match(query, /wdt:P4947 \\?tmdbMovie/)
-    assert.match(query, /wdt:P4983 \\?tmdbTV/)
-    assert.match(query, /wdt:P9586\\|wdt:P9751/)
+    assert.match(query, /\\?matchedEntity wdt:P345 \\?imdb/)
+    assert.match(query, /\\?matchedEntity \\?property \\?identifier/)
+    assert.match(query, /wdt:P4947/)
+    assert.match(query, /wdt:P4983/)
+    assert.match(query, /wdt:P9586/)
+    assert.match(query, /wdt:P9751/)
+    assert.doesNotMatch(query, /OPTIONAL/)
   })
 
-  it('supports movie and TV lookup branches without exposing split output fields', () => {
+  it('supports movie and TV lookup branches without split result fields', () => {
     const query = findManyByIds([
       { provider: 'tmdb', id: '0550', type: 'movie' },
       { provider: 'tmdb', id: 1399, type: 'tv' },
     ])
     assert.match(query, /wdt:P4947 \\?lookupTmdb/)
     assert.match(query, /wdt:P4983 \\?lookupTmdb/)
-    assert.match(query, /wdt:P8013 \\?traktSlug/)
-    assert.match(query, /wdt:P12492 \\?traktId/)
-    assert.match(query, /wdt:P4086 \\?mal/)
-    assert.match(query, /wdt:P4087 \\?malManga/)
-    assert.match(query, /wdt:P5646 \\?anidb/)
-    assert.match(query, /wdt:P11349 \\?animeplanet/)
-    assert.match(query, /wdt:P1985 \\?ann/)
-    assert.match(query, /related/)
+    assert.match(query, /wdt:P8013/)
+    assert.match(query, /wdt:P12492/)
+    assert.match(query, /wdt:P4086/)
+    assert.match(query, /wdt:P4087/)
+    assert.match(query, /wdt:P5646/)
+    assert.match(query, /wdt:P11349/)
+    assert.match(query, /wdt:P1985/)
   })
 
   it('rejects malformed identifiers and empty input', () => {
@@ -47,83 +50,39 @@ describe('findManyByIds', () => {
 })
 
 describe('parseWikidataIds', () => {
-  it('folds related anime IDs into one primary result and prefers primary values', () => {
+  it('maps property IDs into one unified provider object', () => {
     const response = {
-      head: { vars: [] },
+      head: { vars: ['matchedEntity', 'lookupType', 'property', 'identifier'] },
       results: {
         bindings: [
-          row({
-            entity: qid('Q17052242'),
-            matchedEntity: qid('Q22099861'),
-            relation: 'related',
-            mal: 'related-mal',
-            anilist: 'related-anilist',
-          }),
-          row({
-            entity: qid('Q22099861'),
-            matchedEntity: qid('Q22099861'),
-            relation: 'match',
-            lookupType: 'tv',
-            tmdbTV: '65676',
-            imdb: 'tt1234567',
-            traktSlug: 'shows/example',
-            traktId: '42',
-          }),
-          row({
-            entity: qid('Q20715984'),
-            matchedEntity: qid('Q22099861'),
-            relation: 'related',
-            mal: 'related-mal-2',
-            anidb: '77',
-          }),
+          row({ matchedEntity: qid('Q22099861'), lookupType: 'tv', property: property('P4983'), identifier: '65676' }),
+          row({ matchedEntity: qid('Q22099861'), lookupType: 'tv', property: property('P345'), identifier: 'tt1234567' }),
+          row({ matchedEntity: qid('Q22099861'), lookupType: 'tv', property: property('P8013'), identifier: 'shows/example' }),
+          row({ matchedEntity: qid('Q22099861'), lookupType: 'tv', property: property('P12492'), identifier: '42' }),
+          row({ matchedEntity: qid('Q22099861'), lookupType: 'tv', property: property('P9751'), identifier: 'apple-id' }),
         ],
       },
     } as SparqlResponse<Record<string, SparqlBinding>>
 
     const [media] = parseWikidataIds(response)
     assert.ok(media)
-    assert.equal(parseWikidataIds(response).length, 1)
     assert.equal(media.wikidata, 'Q22099861')
-    assert.deepEqual(media.relatedWikidata, ['Q17052242', 'Q20715984'])
     assert.equal(media.type, 'tv')
     assert.equal(media.tmdb, '65676')
     assert.equal(media.imdb, 'tt1234567')
-    assert.equal(media.mal, 'related-mal')
-    assert.equal(media.anilist, 'related-anilist')
-    assert.equal(media.anidb, '77')
-    assert.equal(media.traktId, '42')
     assert.equal(media.traktSlug, 'shows/example')
+    assert.equal(media.traktId, '42')
+    assert.equal(media.apple, 'apple-id')
     assert.equal('tmdbMovie' in media, false)
     assert.equal('tmdbTV' in media, false)
   })
 
-  it('merges Apple identifiers from either Wikidata property into apple', () => {
+  it('does not invent a type for an entity without a movie or TV identifier', () => {
     const response = {
-      head: { vars: [] },
+      head: { vars: ['matchedEntity', 'property', 'identifier'] },
       results: {
         bindings: [
-          row({
-            entity: qid('Q1'),
-            matchedEntity: qid('Q1'),
-            relation: 'match',
-            apple: 'apple-id',
-          }),
-        ],
-      },
-    } as SparqlResponse<Record<string, SparqlBinding>>
-    assert.equal(parseWikidataIds(response)[0]?.apple, 'apple-id')
-  })
-
-  it('does not invent a type for unknown or ambiguous entities', () => {
-    const response = {
-      head: { vars: [] },
-      results: {
-        bindings: [
-          row({
-            entity: qid('Q99'),
-            matchedEntity: qid('Q99'),
-            relation: 'match',
-          }),
+          row({ matchedEntity: qid('Q99'), property: property('P345'), identifier: 'tt99' }),
         ],
       },
     } as SparqlResponse<Record<string, SparqlBinding>>
