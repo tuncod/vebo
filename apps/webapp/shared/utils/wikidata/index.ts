@@ -3,11 +3,13 @@ export {
   type WikiBaseOptions,
   type SparqlBinding,
   type SparqlResponse,
+  type WikipediaLinks,
 } from './client'
 
 export {
   findManyByIds,
   findManyByTMDB,
+  findManyByIMDB,
   parseWikidataIds,
   resolveMany,
   type LookupId,
