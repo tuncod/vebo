@@ -10,6 +10,8 @@ export interface WikidataIds {
   readonly wikidata: string
   readonly relatedWikidata: readonly string[]
   readonly type: TMDBType | null
+
+  // Identifiers for the primary media entity.
   readonly tmdb: string | null
   readonly imdb: string | null
   readonly elcinema: string | null
@@ -22,22 +24,29 @@ export interface WikidataIds {
   readonly traktId: string | null
   readonly traktSlug: string | null
   readonly mdl: string | null
-  readonly mal: string | null
   readonly malManga: string | null
-  readonly ann: string | null
-  readonly anilist: string | null
-  readonly kitsu: string | null
-  readonly notifymoe: string | null
-  readonly animeplanet: string | null
-  readonly anidb: string | null
   readonly tvmaze: string | null
   readonly tvdb: string | null
   readonly fanart: string | null
   readonly subreddit: string | null
+
+  // Anime identifiers can belong to related Wikidata entities (e.g. seasons).
+  // Keep them as flat, deduplicated lists; another service can classify them.
+  readonly mal: readonly string[]
+  readonly ann: readonly string[]
+  readonly anilist: readonly string[]
+  readonly kitsu: readonly string[]
+  readonly notifymoe: readonly string[]
+  readonly animeplanet: readonly string[]
+  readonly anidb: readonly string[]
 }
 
 type Binding = Record<string, SparqlBinding>
-type ProviderField = Exclude<keyof WikidataIds, 'wikidata' | 'relatedWikidata' | 'type'>
+type ScalarProviderField = Exclude<keyof WikidataIds,
+  'wikidata' | 'relatedWikidata' | 'type'
+  | 'mal' | 'ann' | 'anilist' | 'kitsu' | 'notifymoe' | 'animeplanet' | 'anidb'
+>
+type AnimeProviderField = 'mal' | 'ann' | 'anilist' | 'kitsu' | 'notifymoe' | 'animeplanet' | 'anidb'
 
 const PROPERTY_FIELDS = {
   P345: 'imdb',
@@ -54,21 +63,24 @@ const PROPERTY_FIELDS = {
   P8013: 'traktSlug',
   P12492: 'traktId',
   P3868: 'mdl',
-  P4086: 'mal',
   P4087: 'malManga',
+  P5032: 'tvmaze',
+  P2603: 'tvdb',
+  P4803: 'fanart',
+  P3984: 'subreddit',
+} as const satisfies Record<string, ScalarProviderField>
+
+const ANIME_PROPERTY_FIELDS = {
+  P4086: 'mal',
   P1985: 'ann',
   P8729: 'anilist',
   P7434: 'kitsu',
   P12427: 'notifymoe',
   P11349: 'animeplanet',
   P5646: 'anidb',
-  P5032: 'tvmaze',
-  P2603: 'tvdb',
-  P4803: 'fanart',
-  P3984: 'subreddit',
-} as const satisfies Record<string, ProviderField>
+} as const satisfies Record<string, AnimeProviderField>
 
-const PROPERTY_IDS = Object.keys(PROPERTY_FIELDS)
+const PROPERTY_IDS = [...Object.keys(PROPERTY_FIELDS), ...Object.keys(ANIME_PROPERTY_FIELDS)]
 const RELATED_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361|wdt:P527|^wdt:P527)'
 
 const normalizeTMDBId = (id: string | number): string => {
@@ -168,8 +180,8 @@ const buildEntityIdentifiersQuery = (entityIds: readonly string[]): string => [
 ].join('\n')
 
 const getValue = (binding: Binding, key: string): string | null => binding[key]?.value?.trim() || null
-const getQID = (uri: string | null): string | null => uri?.match(/(?:entity\/|entity\/)(Q\d+)$/)?.[1] ?? null
-const getPropertyId = (uri: string | null): string | null => uri?.match(/prop\/direct\/(P\d+)$/)?.[1] ?? null
+const getQID = (uri: string | null): string | null => uri?.match(/entity\\/(Q\\d+)$/)?.[1] ?? null
+const getPropertyId = (uri: string | null): string | null => uri?.match(/prop\\/direct\\/(P\\d+)$/)?.[1] ?? null
 
 const createEmptyResult = (wikidata: string, type: TMDBType | null = null): WikidataIds => ({
   wikidata,
@@ -187,26 +199,47 @@ const createEmptyResult = (wikidata: string, type: TMDBType | null = null): Wiki
   traktId: null,
   traktSlug: null,
   mdl: null,
-  mal: null,
   malManga: null,
-  ann: null,
-  anilist: null,
-  kitsu: null,
-  notifymoe: null,
-  animeplanet: null,
-  anidb: null,
   tvmaze: null,
   tvdb: null,
   fanart: null,
   subreddit: null,
+  mal: [],
+  ann: [],
+  anilist: [],
+  kitsu: [],
+  notifymoe: [],
+  animeplanet: [],
+  anidb: [],
 })
 
-const addIdentifier = (result: WikidataIds, property: string | null, value: string | null): WikidataIds => {
+const addScalarIdentifier = (
+  result: WikidataIds,
+  property: string | null,
+  value: string | null,
+): WikidataIds => {
   if (!property || !value || !(property in PROPERTY_FIELDS)) return result
   const field = PROPERTY_FIELDS[property as keyof typeof PROPERTY_FIELDS]
   if (result[field]) return result
   return { ...result, [field]: value }
 }
+
+const addAnimeIdentifier = (
+  result: WikidataIds,
+  property: string | null,
+  value: string | null,
+): WikidataIds => {
+  if (!property || !value || !(property in ANIME_PROPERTY_FIELDS)) return result
+  const field = ANIME_PROPERTY_FIELDS[property as keyof typeof ANIME_PROPERTY_FIELDS]
+  if (result[field].includes(value)) return result
+  return { ...result, [field]: [...result[field], value] }
+}
+
+const addIdentifier = (
+  result: WikidataIds,
+  property: string | null,
+  value: string | null,
+): WikidataIds => addAnimeIdentifier(addScalarIdentifier(result, property, value), property, value)
 
 /** Parse direct-entity identifier rows into one result per matched Wikidata entity. */
 export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds[] => {
@@ -222,11 +255,9 @@ export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds
     if (!result.type && type) result = { ...result, type }
     result = addIdentifier(result, getPropertyId(getValue(binding, 'property')), getValue(binding, 'identifier'))
 
-    if (!result.type) {
-      const entityType = getPropertyId(getValue(binding, 'property'))
-      if (entityType === 'P4947') result = { ...result, type: 'movie' }
-      if (entityType === 'P4983') result = { ...result, type: 'tv' }
-    }
+    const property = getPropertyId(getValue(binding, 'property'))
+    if (!result.type && property === 'P4947') result = { ...result, type: 'movie' }
+    if (!result.type && property === 'P4983') result = { ...result, type: 'tv' }
 
     results.set(wikidata, result)
   }
@@ -247,7 +278,7 @@ const mergeRelatedIdentifiers = (
     const result = primaryId ? byPrimary.get(primaryId) : null
     if (!result || !relatedId) continue
     if (!result.relatedWikidata.includes(relatedId)) {
-      byPrimary.set(primaryId!, { ...result, relatedWikidata: [...result.relatedWikidata, relatedId] })
+      byPrimary.set(primaryId, { ...result, relatedWikidata: [...result.relatedWikidata, relatedId] })
     }
   }
 
@@ -258,36 +289,20 @@ const mergeRelatedIdentifiers = (
     if (primaryId && relatedId && byPrimary.has(primaryId)) relatedToPrimary.set(relatedId, primaryId)
   }
 
+  // Related entities contribute anime-provider IDs only. Their movie/TV IDs
+  // must never overwrite or masquerade as identifiers of the primary entity.
   for (const row of identifierRows) {
     const relatedId = getQID(getValue(row, 'entity'))
     const primaryId = relatedId ? relatedToPrimary.get(relatedId) : null
     const result = primaryId ? byPrimary.get(primaryId) : null
     if (!primaryId || !result) continue
-    byPrimary.set(primaryId, addIdentifier(result, getPropertyId(getValue(row, 'property')), getValue(row, 'identifier')))
+    byPrimary.set(primaryId, addAnimeIdentifier(
+      result,
+      getPropertyId(getValue(row, 'property')),
+      getValue(row, 'identifier'),
+    ))
   }
 
   return [...byPrimary.values()]
 }
 
-/**
- * Resolve primary entities first, then make two small, bounded queries to discover
- * related QIDs and fetch their identifiers. Related values only fill empty fields.
- */
-export const resolveMany = async (client: WikiBase, ids: readonly LookupId[]): Promise<WikidataIds[]> => {
-  const primaryResponse = await client.query<Binding>(findManyByIds(ids))
-  const primaryResults = parseWikidataIds(primaryResponse)
-  if (!primaryResults.length) return []
-
-  const relatedResponse = await client.query<Binding>(buildRelatedQuery(primaryResults.map(result => result.wikidata)))
-  const relatedIds = [...new Set(relatedResponse.results.bindings
-    .map(row => getQID(getValue(row, 'relatedEntity')))
-    .filter((id): id is string => Boolean(id)))]
-
-  if (!relatedIds.length) return mergeRelatedIdentifiers(primaryResults, relatedResponse.results.bindings, [])
-
-  const identifierResponse = await client.query<Binding>(buildEntityIdentifiersQuery(relatedIds))
-  return mergeRelatedIdentifiers(primaryResults, relatedResponse.results.bindings, identifierResponse.results.bindings)
-}
-
-export const findManyByTMDB = (ids: readonly { readonly id: string | number; readonly type: TMDBType }[]): string =>
-  findManyByIds(ids.map(item => ({ provider: 'tmdb', ...item })))
