@@ -1,7 +1,8 @@
 import { resolveMany, type LookupId, type WikidataIds } from '#shared/utils/wikidata/media'
-import { WikibaseClient, type WikiBaseOptions } from './wikibase/client'
+import type { WikiBase as LegacyWikiBase } from '#shared/utils/wikidata/client'
+import { WikibaseClient, type WikibaseClientOptions } from './wikibase/client'
 
-export interface WikibaseProviderOptions extends WikiBaseOptions {}
+export interface WikibaseProviderOptions extends WikibaseClientOptions {}
 
 export class WikibaseProvider {
   readonly client: WikibaseClient
@@ -11,7 +12,9 @@ export class WikibaseProvider {
   }
 
   resolveMany(ids: readonly LookupId[]): Promise<WikidataIds[]> {
-    return resolveMany(this.client, ids)
+    // The existing resolver accepts the legacy client class nominally because
+    // it has private fields. The public transport contract is identical.
+    return resolveMany(this.client as unknown as LegacyWikiBase, ids)
   }
 }
 
