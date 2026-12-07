@@ -15,9 +15,17 @@ export interface ReelCrossOptions {
  * same provider instance, so the Wikibase client is shared across domains.
  */
 export class ReelCross {
-  readonly titles
-  readonly people
-  readonly companies
+  readonly titles: {
+    readonly wikibase: ReturnType<typeof createWikibaseTitlesProvider>
+  }
+
+  readonly people: {
+    readonly wikibase: ReturnType<typeof createWikibasePeopleProvider>
+  }
+
+  readonly companies: {
+    readonly wikibase: ReturnType<typeof createWikibaseCompaniesProvider>
+  }
 
   constructor(options: ReelCrossOptions) {
     const wikibase = wikibaseProvider(options.wikibase)
