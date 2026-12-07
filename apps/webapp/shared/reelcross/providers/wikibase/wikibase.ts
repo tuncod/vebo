@@ -2,7 +2,7 @@ import { resolveMany, type LookupId, type WikidataIds } from '#shared/utils/wiki
 import type { WikiBase as LegacyWikiBase } from '#shared/utils/wikidata/client'
 import { WikibaseClient, type WikibaseClientOptions } from './wikibase/client'
 
-export interface WikibaseProviderOptions extends WikibaseClientOptions {}
+export type WikibaseProviderOptions = WikibaseClientOptions
 
 export class WikibaseProvider {
   readonly client: WikibaseClient
