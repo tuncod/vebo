@@ -65,7 +65,7 @@ const PROVIDERS = {
 } as const satisfies Record<string, string>
 
 const PROVIDER_FIELDS = Object.keys(PROVIDERS) as ProviderField[]
-const RELATED_ENTITY_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361|wdt:P527|^wdt:P527)'
+const RELATED_ENTITY_PATH = '(wdt:P179|^wdt:P179|wdt:P361|^wdt:P361)'
 
 const normalizeTMDBId = (id: string | number): string => {
   const value = String(id).trim()
@@ -137,6 +137,7 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
     '  ?entity',
     '  ?relation',
     '  ?lookupType',
+    '  ?tmdb',
     '  ?tmdbMovie',
     '  ?tmdbTV',
     '  ?apple',
@@ -155,6 +156,7 @@ export const findManyByIds = (input: readonly LookupId[]): string => {
     '  OPTIONAL { ?entity wdt:P4947 ?tmdbMovie. }',
     '  OPTIONAL { ?entity wdt:P4983 ?tmdbTV. }',
     '  OPTIONAL { ?entity (wdt:P9586|wdt:P9751) ?apple. }',
+    '  BIND(IF(BOUND(?lookupType) && ?lookupType = "movie", COALESCE(?tmdbMovie, ?tmdbTV), IF(BOUND(?lookupType) && ?lookupType = "tv", COALESCE(?tmdbTV, ?tmdbMovie), COALESCE(?tmdbMovie, ?tmdbTV))) AS ?tmdb)',
     providerFields,
     '}',
   ].join('\n')
@@ -221,7 +223,7 @@ export const parseWikidataIds = (response: SparqlResponse<Binding>): WikidataIds
 
     if (!isRelated && !next.type && type) Object.assign(next, { type })
 
-    const tmdb = getValue(binding, 'tmdbMovie') ?? getValue(binding, 'tmdbTV')
+    const tmdb = getValue(binding, 'tmdb') ?? getValue(binding, 'tmdbMovie') ?? getValue(binding, 'tmdbTV')
     const apple = getValue(binding, 'apple')
     const candidates: Partial<Record<ProviderField | 'tmdb' | 'apple', string | null>> = {
       tmdb,
