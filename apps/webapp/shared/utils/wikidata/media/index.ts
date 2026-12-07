@@ -285,11 +285,11 @@ const mergePrimaryIdentifiers = (
     const entityId = getQID(getValue(row, 'entity'))
     const result = entityId ? byEntity.get(entityId) : null
     if (!entityId || !result) continue
-    byEntity.set(entityId, addIdentifier(
-      result,
-      getPropertyId(getValue(row, 'property')),
-      getValue(row, 'identifier'),
-    ))
+    const property = getPropertyId(getValue(row, 'property'))
+    let updated = addIdentifier(result, property, getValue(row, 'identifier'))
+    if (!updated.type && property === 'P4947') updated = { ...updated, type: 'movie' }
+    if (!updated.type && property === 'P4983') updated = { ...updated, type: 'tv' }
+    byEntity.set(entityId, updated)
   }
 
   return [...byEntity.values()]
