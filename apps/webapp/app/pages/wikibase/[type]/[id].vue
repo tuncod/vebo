@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
-import { ReelCross } from '#shared/reelcross/reelcross'
-import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/titles'
+import { ReelCrossWithProviders } from '#shared/reelcross/reelcross'
+import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/wikibase'
 import { WIKIDATA_INSTANCE, WIKIDATA_SPARQL_ENDPOINT, WIKIDATA_SPARQL_USERAGENT } from '#shared/constants'
 
 const route = useRoute()
 const router = useRouter()
-const reelcross = new ReelCross({
+const reelcross = new ReelCrossWithProviders({
   wikibase: {
     instance: WIKIDATA_INSTANCE,
     sparqlEndpoint: WIKIDATA_SPARQL_ENDPOINT,
     userAgent: WIKIDATA_SPARQL_USERAGENT,
   },
 })
-const wikibase = reelcross.titles.wikibase
+const titles = reelcross.titles
 const tmdb = useTMDB()
 const routeType = String(route.params.type ?? '')
 const provider = ref<'imdb' | 'tmdb'>(routeType === 'imdb' ? 'imdb' : 'tmdb')
@@ -22,9 +22,9 @@ const id = ref(String(route.params.id ?? 'tt0137523'))
 const pending = ref(false)
 const detailsPending = ref(false)
 const error = ref<string | null>(null)
-const results = ref<WikidataIds[]>([])
+const results = ref<Array<{ wikibase: WikidataIds }>>([])
 const selectedIndex = ref(0)
-const result = computed(() => results.value[selectedIndex.value] ?? null)
+const result = computed(() => results.value[selectedIndex.value]?.wikibase ?? null)
 const tmdbDetails = ref<any>(null)
 const scrollY = ref(0)
 const reduceMotion = ref(false)
@@ -83,7 +83,7 @@ const lookup = async () => {
     const input: LookupId = provider.value === 'imdb'
       ? { provider: 'imdb', id: lookupId }
       : { provider: 'tmdb', id: lookupId, type: type.value }
-    const matches = await wikibase.resolveMany([input])
+    const matches = await titles.resolve(input) as Array<{ wikibase: WikidataIds }>
     if (!matches.length) throw new Error('No Wikidata match found.')
     results.value = matches
     await loadTMDBDetails()
