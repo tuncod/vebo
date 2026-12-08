@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
-import { ReelCrossWithProviders } from '#shared/reelcross/reelcross'
+import { ReelCross } from '#shared/reelcross/reelcross'
 import type { WikidataIds, LookupId } from '#shared/reelcross/providers/wikibase/wikibase'
 import { WIKIDATA_INSTANCE, WIKIDATA_SPARQL_ENDPOINT, WIKIDATA_SPARQL_USERAGENT } from '#shared/constants'
 
 const route = useRoute()
 const router = useRouter()
-const reelcross = new ReelCrossWithProviders({
+const reelcross = new ReelCross({
   wikibase: {
     instance: WIKIDATA_INSTANCE,
     sparqlEndpoint: WIKIDATA_SPARQL_ENDPOINT,
