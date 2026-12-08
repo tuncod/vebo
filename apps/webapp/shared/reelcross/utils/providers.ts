@@ -7,9 +7,9 @@ export interface ProviderResolver<TInput = unknown, TResult = unknown> {
 
 export interface ReelCrossProvider {
   readonly name: string
-  readonly titles?: ProviderResolver
-  readonly people?: ProviderResolver
-  readonly companies?: ProviderResolver
+  readonly titles?: ProviderResolver<any, any>
+  readonly people?: ProviderResolver<any, any>
+  readonly companies?: ProviderResolver<any, any>
 }
 
 export type ProviderFactory<TOptions, TProvider extends ReelCrossProvider> =
