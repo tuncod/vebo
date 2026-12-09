@@ -1,5 +1,10 @@
 import { ofetch } from 'ofetch'
-import { setResponseHeader } from 'h3'
+import {
+  setResponseHeader,
+  getQuery,
+  defineEventHandler,
+  getMethod,
+} from 'h3'
 
 const TMDB_API_KEY = 'fb7bb23f03b6994dafc674c074d01761'
 
@@ -10,22 +15,25 @@ const tmdb = (path, { query } = {}) => {
       api_key: TMDB_API_KEY,
     },
     headers: {
-      // Authorization: `Bearer ${TMDB_API_KEY}`,
       Accept: 'application/json',
     },
   })
 }
 
 export default defineEventHandler(async (event) => {
+  // CORS headers
+  setResponseHeader(event, 'Access-Control-Allow-Origin', '*')
+  setResponseHeader(event, 'Access-Control-Allow-Methods', 'GET, OPTIONS')
+  setResponseHeader(event, 'Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  setResponseHeader(event, 'Access-Control-Max-Age', '86400')
+
+  // Handle preflight
+  if (getMethod(event) === 'OPTIONS') {
+    return ''
+  }
+
   const path = event.context.params._
   const query = getQuery(event)
 
-  const data = await tmdb(path, {
-    query,
-  })
-
-  // setResponseHeader(event, 'x-tmdb-keys-used', String(usedKeys.size))
-  // setResponseHeader(event, 'x-tmdb-key-attempts', String(i + 1))
-
-  return data
+  return await tmdb(path, { query })
 })
