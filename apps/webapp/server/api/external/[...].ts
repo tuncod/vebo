@@ -5,9 +5,12 @@ const TMDB_API_KEY = 'fb7bb23f03b6994dafc674c074d01761'
 
 const tmdb = (path, { query } = {}) => {
   return ofetch(`https://api.themoviedb.org/3/${path}`, {
-    query,
+    query: {
+      ...query,
+      api_key: TMDB_API_KEY,
+    },
     headers: {
-      Authorization: `Bearer ${TMDB_API_KEY}`,
+      // Authorization: `Bearer ${TMDB_API_KEY}`,
       Accept: 'application/json',
     },
   })
