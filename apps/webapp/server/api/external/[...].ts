@@ -1,7 +1,7 @@
 import { ofetch } from 'ofetch'
 import { setResponseHeader } from 'h3'
 
-const TMDB_API_KEY = '8301a21598f8b45668d5711a814f01f6'
+const TMDB_API_KEY = 'fb7bb23f03b6994dafc674c074d01761'
 
 const tmdb = (path, { query } = {}) => {
   return ofetch(`https://api.themoviedb.org/3/${path}`, {
